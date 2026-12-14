@@ -1,7 +1,7 @@
 # 紫微斗数站：AI 解读 + 登录 + 用量控制 设计文档
 
 日期：2026-12-14
-仓库：`JerseyWong/ziwei-doushu`，分支 `feat/ai-interpret`
+仓库：`JerseyWong/ziwei-doushu`，分支 `feat/ai-interpret`（基于 2026-12-14 同步上游后的 `main`，`9789a8c`）
 线上：`https://ziwei.jerseywang.tech`（Vercel，项目 `ziwei-doushu`）
 参照实现：同一作者的塔罗站 `tarot-web`（本机 `~/Desktop/ClaudeWorkSpace/tarot-web`），登录、额度、流式解读已在生产跑通。
 
@@ -110,7 +110,7 @@
 服务器每次调用前，用代码组装一份「盘面材料」放进提示词，模型只解释这份材料：
 
 1. **盘面事实**（全部由 `generateChart()` 的结果直接转成文字）：出生信息与农历、四柱、五行局、命主 / 身主、命宫 / 身宫位置；十二宫逐宫列出主星、辅星、煞星、亮度、生年四化、宫干自化、空宫借对宫星曜；当前大限的宫位、年龄段和大限四化；当前流年的四化（用 `sihua.ts` 现成函数算）。
-2. **命中的规则**：`detectPatterns(chart)` 识别出的格局（名称 + 条件说明）；`getMingGongSummary(chart)` 的命宫概要。合盘时加上 `heming-knowledge.ts` 里夫妻宫主星、四化入夫妻宫的条目和合盘方法论。
+2. **命中的规则**：`detectPatterns(chart)` 识别出的格局（同步上游后已包含新增的定贵、定富、定贫等规则文件）（名称 + 条件说明）；`getMingGongSummary(chart)` 的命宫概要。合盘时加上 `heming-knowledge.ts` 里夫妻宫主星、四化入夫妻宫的条目和合盘方法论。
 3. **相关原文**：
    - 倪师《天纪》紫微部分原话：`docs/tianji-ziwei/entries.jsonl`（1,848 条，每条带讲次和时间点）。按本次相关的星曜名、宫名、四化、格局名做关键词匹配，取最相关的不超过 12 条。
    - 古籍：用 `lib/classics` 的 `searchClassics()` 按同样的关键词取不超过 6 段。
@@ -180,12 +180,13 @@ NEXT_PUBLIC_SITE_URL=https://ziwei.jerseywang.tech
 
 ### 5.11 审阅后补充的决定
 
-1. **流年和大限按用户屏幕上的来。** `/api/interpret` 请求体增加 `liunianYear`（整数，1900–2100），与 `view` 一起由前端带上（排盘页已有 `liunianYear` 状态）。服务器用这个年份算流年四化，并用 `yunxian-context.ts` 的现成函数推出对应大限；不传时默认用北京时间的当前年份。事后星曜核对的「允许星曜」范围也按这一年和这个大限来算。
+1. **流年和大限按用户屏幕上的来。** `/api/interpret` 请求体增加 `liunianYear`（整数，1900–2100），与 `view` 一起由前端带上。2026-12-14 同步上游后，时间切换（`TimeNav`）和 `liunianYear` 状态移到了 `components/ChartBoard.tsx` 内部，排盘页拿不到；实现时给 `ChartBoard` 加一个回调（例如 `onTimeChange(view, liunianYear)`），由排盘页转交给 `InsightPanel`。这只改界面组件，不改引擎。服务器用这个年份算流年四化，并用 `yunxian-context.ts` 的现成函数推出对应大限；不传时默认用北京时间的当前年份。事后星曜核对的「允许星曜」范围也按这一年和这个大限来算。
 2. **登录后恢复命盘。** 点 AI 功能时如果没登录，前端先把当前的出生信息（合盘页则是两份出生信息和问题）存进浏览器 `localStorage`，再跳转登录。登录回来后自动读出来重新起盘并删除这条暂存，用户不用重新填写。隐私页写明：出生信息可能暂存在用户自己的浏览器里，服务器不保存。
 3. **与 iztro 交叉比对的「已知差异」清单由实现者整理。** 实现者先跑比对，把每一类不一致连同原因（引用 `algorithm.ts` 或 `school-config.ts` 里的具体代码）写进测试说明，交给评审确认。只有能指到具体代码、确属有意为之的差异，才能列为例外。
-4. **服务器起盘用默认流派设置。** 现在的界面没有流派设置面板，`app/chart/page.tsx` 和合盘页都用 `generateChart(birthInfo)` 默认设置起盘，所以服务器也用默认设置，两边一致。以后如果加了流派设置面板，再把设置随请求一起发给服务器。
+4. **服务器起盘与前端同一口径。** 现在的界面没有流派设置面板。前端由表单经 `formToBirthInfo`（`lib/ziwei/share.ts`）先换算真太阳时，再用 `generateChart(birthInfo)` 默认设置起盘；起好的 `chart.birthInfo` 里已经是换算后的日期和时辰支，并带有 `leapMonthPolicy`。服务器拿这份 `birthInfo`，用 `generateChart(birthInfo, { leapMonth: birthInfo.leapMonthPolicy })` 重新起盘（`leapMonthPolicy` 只接受引擎认可的四个值，缺省用默认），不再重复做真太阳时换算，两边就是同一张盘。实现时加一条测试：对一批表单输入，前端路径起的盘与服务器重新起的盘逐宫一致。以后如果加了流派设置面板，再把设置随请求一起发给服务器。
 5. **计次和安全预检的返回格式。** 正常结束但被星曜核对标记的回答照常计 1 次。安全预检命中时，同样用 SSE 流返回求助信息（一段 `delta` 加 `[DONE]`），不扣次数，这样前端不用另写一套处理逻辑。
 6. **管理员的个人上限。** 管理员第一次登录时，如果 `allowlist` 表里还没有他的记录，就自动建一条（未停用、上限留空），这样管理员也能在后台调整自己的上限。`ADMIN_EMAILS` 仍然是管理员身份的唯一来源。
+7. **前端流式解析要防断行。** 上游已把合盘页的 SSE 解析改成能处理一行被拆在两个数据块里的情况（有回归测试 `scripts/regression/heming-stream.test.ts`），`InsightPanel.tsx` 还是旧的按块切分写法。实现时把 `InsightPanel.tsx`（以及 `ChatPanel.tsx`）改成同样的写法。
 
 ## 6. 留给实现者决定的事
 
