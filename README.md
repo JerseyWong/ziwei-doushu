@@ -787,6 +787,7 @@ npm test            # 排盘引擎回归（768 盘 × 紫微铁律、夏令时�
 - **怎么读**：先在上图里找到想看的主题，再点进对应那一讲，比如 [5上](./docs/tianji-ziwei/5%E4%B8%8A.md)（紫微在子）、[13上](./docs/tianji-ziwei/13%E4%B8%8A.md)（杀破狼、科权禄三会）。
 - **从哪来**：取自我们整理的天纪语料库（语料库本身不公开），这里收的是其中紫微斗数的部分。
 - **能不能商用**：**不能**。这一章的内容单独采用 CC BY-NC-SA 4.0，详见[九、协议](#九协议)。
+- **AI 解读怎么用**：服务器按关键词从中检索原话附给模型，读的是构建产物 `lib/server/grounding/entries.generated.ts`（已提交进仓库，`npm run build` 前不用再跑）。更新 `docs/tianji-ziwei/entries.jsonl` 后，重跑 `npx tsx scripts/build-quotes.ts` 再提交。
 
 ---
 
