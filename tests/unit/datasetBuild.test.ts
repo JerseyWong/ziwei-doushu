@@ -66,7 +66,8 @@ function run(script: string, args: string[], env: Record<string, string> = {}) {
   return new Promise<{ code: number; out: string }>((resolve) => {
     const p = spawn(process.execPath, ['--import', 'tsx', path.join(ROOT, 'scripts/dataset', script), ...args], {
       cwd: ROOT,
-      env: { ...process.env, ...env },
+      // 限制 ms 核对线程数：默认 CPU 数减 2，与其他测试文件并行时会让 CPU 超额、导致超时
+      env: { ...process.env, BUILD_WORKERS: '2', ...env },
     });
     let out = '';
     p.stdout.on('data', (d) => (out += d));
