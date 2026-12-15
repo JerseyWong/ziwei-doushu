@@ -3,13 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { signOutAction } from "@/app/actions";
+import { QUOTA_REFRESH_EVENT } from "@/lib/client/useAuthState";
 
-export const QUOTA_REFRESH_EVENT = "ziwei:quota-refresh";
-
-/** 通知所有已挂载的 AuthBadge 重新读取 /api/quota。 */
-export function refreshQuota(): void {
-  window.dispatchEvent(new Event(QUOTA_REFRESH_EVENT));
-}
+export { QUOTA_REFRESH_EVENT, refreshQuota } from "@/lib/client/useAuthState";
 
 type Quota = { loggedIn: false } | { loggedIn: true; remaining: number; limit: number; isAdmin: boolean };
 

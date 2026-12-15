@@ -1,10 +1,28 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import BirthForm from '@/components/BirthForm';
 import ChartBoard from '@/components/ChartBoard';
 import InsightPanel from '@/components/InsightPanel';
-import { generateChart } from '@/lib/ziwei/algorithm';
+import { takePendingBirth } from '@/lib/client/pendingBirth';
+import { generateChart, type LunarMonthPolicy } from '@/lib/ziwei/algorithm';
 import type { BirthInfo, ZiweiChart, Palace } from '@/lib/ziwei/types';
+import type { YunxianView } from '@/lib/ziwei/yunxian-context';
+
+/**
+ * 登录回来：恢复登录前暂存的那张盘（按它原来的闰月口径重新起盘），读出即删。
+ * 只在未起盘（表单）时挂载，挂载时读一次。
+ */
+function RestorePendingChart({ onRestore }: { onRestore: (chart: ZiweiChart) => void }) {
+  useEffect(() => {
+    const pending = takePendingBirth();
+    if (pending?.kind !== 'chart') return;
+    const birthInfo = pending.birthInfo as BirthInfo & { leapMonthPolicy?: LunarMonthPolicy };
+    try {
+      onRestore(generateChart(birthInfo, { leapMonth: birthInfo.leapMonthPolicy }));
+    } catch { /* 暂存内容损坏：留在表单页 */ }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
 
 /**
  * 命盘页 —— 开源版「排盘引擎 Demo」
@@ -19,11 +37,15 @@ import type { BirthInfo, ZiweiChart, Palace } from '@/lib/ziwei/types';
 export default function ChartPage() {
   const [chart, setChart] = useState<ZiweiChart | null>(null);
   const [selectedPalace, setSelectedPalace] = useState<Palace | null>(null);
+  const [time, setTime] = useState<{ view: YunxianView; liunianYear: number }>(
+    () => ({ view: 'mingpan', liunianYear: new Date().getFullYear() }),
+  );
 
   // ── 未起盘：展示出生信息表单 ──
   if (!chart) {
     return (
       <main style={{ maxWidth: 720, margin: '0 auto', padding: '48px 20px' }}>
+        <RestorePendingChart onRestore={setChart} />
         <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>紫微斗数排盘</h1>
         <p style={{ color: '#888', marginBottom: 32, fontSize: 14, lineHeight: 1.7 }}>
           输入出生年月日时，开源排盘引擎即时生成命盘。
@@ -55,8 +77,17 @@ export default function ChartPage() {
           gap: 20, marginTop: 16, alignItems: 'start',
         }}
       >
-        <ChartBoard chart={chart} onPalaceSelect={setSelectedPalace} />
-        <InsightPanel chart={chart} selectedPalace={selectedPalace} />
+        <ChartBoard
+          chart={chart}
+          onPalaceSelect={setSelectedPalace}
+          onTimeChange={(view, liunianYear) => setTime({ view, liunianYear })}
+        />
+        <InsightPanel
+          chart={chart}
+          selectedPalace={selectedPalace}
+          view={time.view}
+          liunianYear={time.liunianYear}
+        />
       </div>
     </main>
   );

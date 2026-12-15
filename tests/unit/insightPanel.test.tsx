@@ -1,0 +1,181 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import InsightPanel from "@/components/InsightPanel";
+import { generateChart } from "@/lib/ziwei/algorithm";
+import type { Palace } from "@/lib/ziwei/types";
+
+// 排盘页右侧面板：命盘分析（数据集）+ AI 对话。fetch 全部用替身。
+
+const chart = generateChart({ year: 1990, month: 6, day: 15, hour: 4, gender: "male" });
+const palace = (name: string): Palace => chart.palaces.find((p) => p.name === name)!;
+
+type Call = { url: string; body: any };
+let calls: Call[] = [];
+let quota: unknown;
+/** 每个 topic 的分析响应；值为函数时由测试控制何时返回。 */
+let analysisReply: (topic: string) => Promise<Response>;
+let interpretReply: () => Promise<Response>;
+
+const json = (v: unknown, status = 200) =>
+  new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json" } });
+
+function sse(chunks: string[]): Response {
+  const enc = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    start(c) {
+      for (const s of chunks) c.enqueue(enc.encode(s));
+      c.close();
+    },
+  });
+  return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+}
+const delta = (t: string) => `data: ${JSON.stringify({ delta: { text: t } })}\n\n`;
+
+function deferred<T>() {
+  let resolve!: (v: T) => void;
+  const promise = new Promise<T>((r) => (resolve = r));
+  return { promise, resolve };
+}
+
+beforeEach(() => {
+  calls = [];
+  quota = { loggedIn: true, remaining: 20, limit: 20, isAdmin: false };
+  analysisReply = async (topic) => json({ found: true, topic, text: `**【${topic}】**\n${topic} 的正文` });
+  interpretReply = async () => sse([delta("你好"), delta("，世界"), "data: [DONE]\n\n"]);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ url, body });
+      if (url.startsWith("/api/quota")) return json(quota);
+      if (url.startsWith("/api/analysis")) return analysisReply(body.topic);
+      if (url.startsWith("/api/interpret")) return interpretReply();
+      return json({}, 404);
+    }),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const urls = (prefix: string) => calls.filter((c) => c.url.startsWith(prefix));
+
+function mount(selectedPalace: Palace | null = null) {
+  return render(<InsightPanel chart={chart} selectedPalace={selectedPalace} view="liunian" liunianYear={2027} />);
+}
+
+describe("InsightPanel 命盘分析 + AI 对话", () => {
+  test("挂载后只请求命格总览分析，从不自动请求 AI；出生信息原样用 chart.birthInfo", async () => {
+    mount();
+    await screen.findByText("overview 的正文");
+    expect(urls("/api/analysis").map((c) => c.body.topic)).toEqual(["overview"]);
+    expect(urls("/api/analysis")[0].body.birthInfo).toEqual(JSON.parse(JSON.stringify(chart.birthInfo)));
+    expect(urls("/api/interpret")).toHaveLength(0);
+    expect(screen.getByRole("tab", { name: "命格总览" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getAllByRole("tab")).toHaveLength(13);
+    const credit = screen.getByRole("link", { name: /Ouranic/ });
+    expect(credit.textContent).toBe("解读数据来自 Ouranic 开源数据集（CC BY 4.0）");
+    expect(credit.getAttribute("href")).toBe("https://ouranic.cn");
+  });
+
+  test("选中夫妻宫后请求 love，标签「感情婚姻」高亮", async () => {
+    const r = mount();
+    await screen.findByText("overview 的正文");
+    r.rerender(<InsightPanel chart={chart} selectedPalace={palace("夫妻")} view="liunian" liunianYear={2027} />);
+    await screen.findByText("love 的正文");
+    expect(urls("/api/analysis").map((c) => c.body.topic)).toEqual(["overview", "love"]);
+    expect(screen.getByRole("tab", { name: "感情婚姻" }).getAttribute("aria-selected")).toBe("true");
+    expect(urls("/api/interpret")).toHaveLength(0);
+  });
+
+  test("analysis-race：先点事业再点财富，事业响应晚到也不覆盖财富", async () => {
+    const career = deferred<Response>();
+    const base = analysisReply;
+    analysisReply = (topic) => (topic === "career" ? career.promise : base(topic));
+    mount();
+    await screen.findByText("overview 的正文");
+    fireEvent.click(screen.getByRole("tab", { name: "事业职业" }));
+    fireEvent.click(screen.getByRole("tab", { name: "财富运势" }));
+    await screen.findByText("wealth 的正文");
+    await act(async () => {
+      career.resolve(json({ found: true, topic: "career", text: "career 的正文" }));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(screen.getByText("wealth 的正文")).toBeTruthy();
+    expect(screen.queryByText("career 的正文")).toBeNull();
+    expect(screen.getByRole("tab", { name: "财富运势" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  test("未登录：两块都显示「登录后查看」，不请求分析", async () => {
+    quota = { loggedIn: false };
+    mount();
+    await waitFor(() => expect(screen.getAllByText("登录后查看")).toHaveLength(2));
+    expect(urls("/api/analysis")).toHaveLength(0);
+    expect(urls("/api/interpret")).toHaveLength(0);
+  });
+
+  test("范围外显示数据集收录范围提示", async () => {
+    analysisReply = async () => json({ found: false, reason: "out_of_range" });
+    mount();
+    await screen.findByText("数据集仅收录 1950–2050 年出生");
+  });
+
+  test("点「让 AI 展开讲讲」才请求 AI，请求体含 topic、liunianYear、view 与原样出生信息", async () => {
+    mount();
+    await screen.findByText("overview 的正文");
+    fireEvent.click(screen.getByRole("tab", { name: "事业职业" }));
+    await screen.findByText("career 的正文");
+    expect(urls("/api/interpret")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "让 AI 展开讲讲" }));
+    await screen.findByText("你好，世界");
+    const reqs = urls("/api/interpret");
+    expect(reqs).toHaveLength(1);
+    expect(reqs[0].body).toMatchObject({
+      topic: "career",
+      liunianYear: 2027,
+      view: "liunian",
+      messages: [{ role: "user", content: "请在【事业职业】这部分解读的基础上，结合我的命盘展开讲讲。" }],
+    });
+    expect(reqs[0].body.birthInfo).toEqual(JSON.parse(JSON.stringify(chart.birthInfo)));
+    // 结束后刷新剩余次数
+    await waitFor(() => expect(urls("/api/quota").length).toBeGreaterThanOrEqual(2));
+  });
+
+  test("流中断：显示「解读中断，本次不计次数」并保留已输出部分", async () => {
+    interpretReply = async () => sse([delta("前半段"), `data: ${JSON.stringify({ error: "interrupted" })}\n\n`]);
+    mount();
+    await screen.findByText("overview 的正文");
+    fireEvent.change(screen.getByPlaceholderText(/追问/), { target: { value: "今年如何？" } });
+    fireEvent.click(screen.getByRole("button", { name: "发送" }));
+    await screen.findByText("解读中断，本次不计次数");
+    expect(screen.getByText("前半段")).toBeTruthy();
+  });
+
+  test.each([
+    [429, { reason: "user_limit" }, "今日次数已用完，北京时间 0 点恢复"],
+    [429, { reason: "global_limit" }, "今天的试用名额已满，请明天再来"],
+    [409, {}, "上一条还在回答中"],
+  ])("状态 %i %j 显示对应提示", async (status, body, text) => {
+    interpretReply = async () => json(body, status);
+    mount();
+    await screen.findByText("overview 的正文");
+    fireEvent.change(screen.getByPlaceholderText(/追问/), { target: { value: "今年如何？" } });
+    fireEvent.click(screen.getByRole("button", { name: "发送" }));
+    await screen.findByText(text);
+  });
+
+  test("AI 回答末尾的 <small>注：…</small> 显示为注释而不露出标签", async () => {
+    interpretReply = async () => sse([delta("正文\n\n<small>注：盘中没有某星。</small>"), "data: [DONE]\n\n"]);
+    mount();
+    await screen.findByText("overview 的正文");
+    fireEvent.change(screen.getByPlaceholderText(/追问/), { target: { value: "问" } });
+    fireEvent.click(screen.getByRole("button", { name: "发送" }));
+    const note = await screen.findByText("注：盘中没有某星。");
+    expect(note.tagName).toBe("SMALL");
+    expect(document.body.textContent).not.toContain("<small>");
+  });
+});

@@ -9,6 +9,8 @@ export default defineConfig({
       "server-only": path.resolve(__dirname, "node_modules/next/dist/compiled/server-only/empty.js"),
     },
   },
+  // tsconfig 的 jsx 为 preserve（交给 Next）；组件测试在这里改用 React 自动运行时。
+  oxc: { jsx: { runtime: "automatic" } },
   // PGlite boots a WASM Postgres per test file; under full parallel load the 5s default flakes.
-  test: { include: ["tests/unit/**/*.test.ts"], testTimeout: 20_000 },
+  test: { include: ["tests/unit/**/*.test.{ts,tsx}"], testTimeout: 20_000 },
 });
