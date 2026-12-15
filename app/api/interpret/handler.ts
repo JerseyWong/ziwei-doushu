@@ -16,10 +16,17 @@ const VIEWS = [
   "mingpan", "daxian", "liunian", "xiaoxian", "liuyue", "liuri", "liushi",
 ] as const satisfies readonly YunxianView[];
 
-const messageSchema = z.object({
-  role: z.enum(["user", "assistant"]),
-  content: z.string().min(1).max(MAX_MESSAGE_CHARS),
-});
+/** 用户消息超长报 400；模型回答可能超过上限，超长时截到前 MAX_MESSAGE_CHARS 字继续。 */
+const messageSchema = z.discriminatedUnion("role", [
+  z.object({ role: z.literal("user"), content: z.string().min(1).max(MAX_MESSAGE_CHARS) }),
+  z.object({
+    role: z.literal("assistant"),
+    content: z
+      .string()
+      .min(1)
+      .transform((s) => (s.length > MAX_MESSAGE_CHARS ? s.slice(0, MAX_MESSAGE_CHARS) : s)),
+  }),
+]);
 
 const bodySchema = z.object({
   birthInfo: birthInfoSchema,

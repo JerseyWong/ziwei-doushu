@@ -114,6 +114,27 @@ describe("POST /api/interpret", () => {
     }
   });
 
+  test("assistant 4500 字：200，传给模型时截到 4000 字；user 4001 字仍 400", async () => {
+    await login();
+    const long = "答".repeat(4500);
+    const res = await interpret({
+      ...valid,
+      messages: [
+        { role: "user", content: "先问" },
+        { role: "assistant", content: long },
+        { role: "user", content: "再问" },
+      ],
+    });
+    expect(res.status).toBe(200);
+    await res.text();
+    const sent = calls[0].messages[2];
+    expect(sent.role).toBe("assistant");
+    expect(sent.content).toBe("答".repeat(4000));
+    const bad = await interpret({ ...valid, messages: [{ role: "user", content: "问".repeat(4001) }] });
+    expect(bad.status).toBe(400);
+    expect(calls).toHaveLength(1);
+  });
+
   test("成功：SSE 流，材料含数据集的总览与所选方面", async () => {
     await login();
     const res = await interpret({ ...valid, topic: "career", view: "liunian", liunianYear: 2030 });
