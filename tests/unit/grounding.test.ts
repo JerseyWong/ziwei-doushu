@@ -119,6 +119,17 @@ describe("星曜核对", () => {
     expect(checkStars("大限命宫有紫微", c)).toEqual([]);
     expect(checkStars("流年命宫见紫微", c)).toEqual([]);
   });
+  test("常见字不触发否定或关系判断", () => {
+    const zw = { star: "紫微", claimed: "命宫", actual: palaceOf("紫微") };
+    expect(checkStars("你的命宫会有紫微坐守", c)).toEqual([zw]);
+    expect(checkStars("命宫非常适合紫微这类星", c)).toEqual([zw]);
+  });
+  test("否定与会照、对宫说法不记", () => {
+    expect(checkStars("紫微不在命宫", c)).toEqual([]);
+    expect(checkStars("命宫没有紫微", c)).toEqual([]);
+    expect(checkStars("命宫对宫是紫微", c)).toEqual([]);
+    expect(checkStars("命宫三方会照紫微", c)).toEqual([]);
+  });
   test("同一分句有多个宫时，星在其中一宫即不算错", () => {
     expect(checkStars("命宫天府与福德宫紫微相呼应", c)).toEqual([]);
   });
