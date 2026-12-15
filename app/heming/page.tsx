@@ -1,50 +1,38 @@
 'use client';
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import BirthForm, { type BirthFormState } from '@/components/BirthForm';
 import { formToBirthInfo } from '@/lib/ziwei/share';
-import { generateChart as buildChart } from '@/lib/ziwei/algorithm';
+import { generateChart as buildChart, type LunarMonthPolicy } from '@/lib/ziwei/algorithm';
 import type { BirthInfo, ZiweiChart } from '@/lib/ziwei/types';
 import { useTheme } from '@/components/ThemeProvider';
+import { AiContent } from '@/components/AiContent';
+import { readSse } from '@/lib/client/sse';
+import { savePendingBirth, takePendingBirth } from '@/lib/client/pendingBirth';
+import { refreshQuota } from '@/lib/client/useAuthState';
 
-// ─── AiContent 渲染器（与 InsightPanel 一致）────────────────
-function AiContent({ text, streaming }: { text: string; streaming?: boolean }) {
-  const lines = text.split('\n');
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-      {lines.map((line, i) => {
-        const sectionMatch = line.match(/^\*\*【(.+?)】\*\*$/);
-        if (sectionMatch) {
-          return (
-            <div key={i} style={{ paddingTop: i === 0 ? 0 : '14px', paddingBottom: '4px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ac)', letterSpacing: '0.04em' }}>
-                【{sectionMatch[1]}】
-              </span>
-            </div>
-          );
-        }
-        if (line.trim() === '') return <div key={i} style={{ height: '4px' }} />;
-        const parts = line.split(/\*\*(.+?)\*\*/);
-        return (
-          <div key={i} style={{ fontSize: '13px', lineHeight: 1.75, color: 'var(--tx-2)' }}>
-            {parts.map((part, j) =>
-              j % 2 === 0
-                ? part
-                : <strong key={j} style={{ fontWeight: 500, color: 'var(--tx-0)' }}>{part}</strong>
-            )}
-          </div>
-        );
-      })}
-      {streaming && (
-        <span style={{
-          display: 'inline-block', width: '7px', height: '13px',
-          background: 'var(--ac)', opacity: 0.5, borderRadius: '2px',
-          animation: 'pulse 1s ease-in-out infinite',
-          verticalAlign: 'middle', marginLeft: '2px',
-        }} />
-      )}
-    </div>
-  );
+const HEMING_LOGIN_URL = '/login?callbackUrl=/heming';
+const MAX_QUESTION = 500;
+
+type Notice = { text: string; login?: boolean };
+type LeapInfo = BirthInfo & { leapMonthPolicy?: LunarMonthPolicy };
+
+/** 登录前暂存的出生信息 → 表单初值（有 origInput 时用用户原始输入的钟点） */
+function birthToForm(b: BirthInfo): Partial<BirthFormState> {
+  const o = b.origInput;
+  return {
+    name: b.name ?? '',
+    year: String(o?.year ?? b.year),
+    month: String(o?.month ?? b.month),
+    day: String(o?.day ?? b.day),
+    unknownTime: !o,
+    clockHour: String(o?.clockHour ?? 8),
+    clockMinute: String(o?.clockMinute ?? 0),
+    province: b.province ?? '',
+    city: b.city ?? '',
+    longitude: b.longitude ?? 120,
+    gender: b.gender,
+  };
 }
 
 export default function HemingPage() {
@@ -67,7 +55,32 @@ export default function HemingPage() {
   // 开源版不含 /api/heming：接口 404 时单独说明，而不是让用户反复重试
   const [apiMissing, setApiMissing] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [interrupted, setInterrupted] = useState(false);
   const analysisRef = useRef<HTMLDivElement>(null);
+  const analyzingRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
+  // 登录回来：恢复暂存的双方表单（BirthForm 只在挂载时读初值，故用 key 重挂载）
+  const [restored, setRestored] = useState<{ a: Partial<BirthFormState>; b: Partial<BirthFormState> } | null>(null);
+  const [restoreKey, setRestoreKey] = useState(0);
+
+  // 离开页面时中止进行中的请求，服务器据此退还次数并解锁
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  // 挂载时读一次暂存：恢复两份表单并按原闰月口径起盘（不自动发 AI）
+  useEffect(() => {
+    const pending = takePendingBirth();
+    if (pending?.kind !== 'heming') return;
+    try {
+      const a = pending.a as LeapInfo;
+      const b = pending.b as LeapInfo;
+      setChartA(buildChart(a, { leapMonth: a.leapMonthPolicy }));
+      setChartB(buildChart(b, { leapMonth: b.leapMonthPolicy }));
+      setRestored({ a: birthToForm(a), b: birthToForm(b) });
+      setRestoreKey(k => k + 1);
+      if (typeof pending.question === 'string') setQuestion(pending.question.slice(0, MAX_QUESTION));
+    } catch { /* 暂存内容损坏：留在空表单 */ }
+  }, []);
 
   // ─── 起盘（单次调用，返回 chart 给统一流程使用）──────────
   // 开源版不含后端 /api/generate：直接用本仓库的排盘引擎在浏览器里起盘
@@ -84,15 +97,29 @@ export default function HemingPage() {
     !!(f && f.year && f.month && f.day && f.gender && (f.unknownTime || (f.clockHour !== '' && f.clockMinute !== '')));
 
   // ─── 统一入口：起盘 + 合盘分析 ─────────────────────────────
+  const noticeFor = (status: number, reason: unknown): Notice => {
+    if (status === 401) return { text: '登录后才能使用合盘分析', login: true };
+    if (status === 429 && reason === 'user_limit') return { text: '今日次数已用完，北京时间 0 点恢复' };
+    if (status === 429 && reason === 'global_limit') return { text: '今天的试用名额已满，请明天再来' };
+    if (status === 409) return { text: '上一条还在回答中' };
+    if (status === 400) return { text: `提问内容不符合要求（不超过 ${MAX_QUESTION} 字）` };
+    return { text: '请求失败，请稍后重试' };
+  };
+
   const runAnalysis = useCallback(async (q?: string) => {
     setFormError(null);
+    if (analyzingRef.current) { setNotice({ text: '上一条还在回答中' }); return; }
     if (!isFormReady(formA) || !isFormReady(formB)) {
       setFormError('请先填写双方完整出生信息');
       return;
     }
+    analyzingRef.current = true;
     setAnalyzing(true);
-    setAnalysis('');
     setAnalysisError(false);
+    setNotice(null);
+    setInterrupted(false);
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
 
     try {
       // 每次按当前表单起盘，避免编辑出生信息后复用旧盘。
@@ -102,49 +129,52 @@ export default function HemingPage() {
       ]);
       if (!cA || !cB) {
         setAnalysisError(true);
-        setAnalyzing(false);
         return;
       }
       setChartA(cA);
       setChartB(cB);
 
-      const res = await fetch('/api/heming', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chartA: cA, chartB: cB, question: q ?? undefined }),
-      });
-      if (res.status === 404) { setApiMissing(true); throw new Error('api-missing'); }
-      if (!res.ok || !res.body) throw new Error();
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let text = '';
-      let pendingLine = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        pendingLine += decoder.decode(value, { stream: true });
-        const lines = pendingLine.split('\n');
-        pendingLine = lines.pop() ?? '';
-        for (const rawLine of lines) {
-          const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
-          if (!line.startsWith('data: ')) continue;
-          const data = line.slice(6);
-          if (data === '[DONE]') break;
-          try {
-            const delta = JSON.parse(data).delta?.text ?? '';
-            text += delta;
-            setAnalysis(text);
-          } catch { /* skip */ }
-        }
+      // 只传出生信息（原样用 chart.birthInfo，带显式闰月口径），盘由服务器重新起
+      let res: Response | null = null;
+      try {
+        res = await fetch('/api/heming', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ birthInfoA: cA.birthInfo, birthInfoB: cB.birthInfo, question: q ?? undefined }),
+          signal: ctrl.signal,
+        });
+      } catch {
+        res = null;
       }
+      if (ctrl.signal.aborted) return;
+      if (!res) { setNotice({ text: '网络异常，请稍后重试' }); return; }
+      if (res.status === 404) { setApiMissing(true); setAnalysisError(true); return; }
+      if (!res.ok || !res.body) {
+        const reason = await res.json().then(b => b?.reason, () => undefined);
+        if (res.status === 401) {
+          savePendingBirth({ kind: 'heming', a: cA.birthInfo, b: cB.birthInfo, question: q });
+        }
+        setNotice(noticeFor(res.status, reason));
+        return;
+      }
+
+      setAnalysis('');
+      let text = '';
+      const outcome = await readSse(res.body, t => {
+        text += t;
+        setAnalysis(text);
+      });
+      if (ctrl.signal.aborted) return;
+      if (outcome === 'interrupted') setInterrupted(true);
+      refreshQuota();
       // scroll to analysis
       setTimeout(() => analysisRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     } catch {
-      setAnalysisError(true);
+      if (!ctrl.signal.aborted) setAnalysisError(true);
     } finally {
-      setAnalyzing(false);
+      analyzingRef.current = false;
+      if (abortRef.current === ctrl) abortRef.current = null;
+      if (!ctrl.signal.aborted) setAnalyzing(false);
     }
   }, [formA, formB, generateChart]);
 
@@ -207,7 +237,9 @@ export default function HemingPage() {
           <div style={cardStyle}>
             <span style={labelStyle}>甲方 — A</span>
             <BirthForm
+              key={`a-${restoreKey}`}
               hideSubmit
+              initialData={restored?.a}
               onSubmit={() => {}}
               onFormSave={setFormA}
             />
@@ -217,7 +249,9 @@ export default function HemingPage() {
           <div style={cardStyle}>
             <span style={labelStyle}>乙方 — B</span>
             <BirthForm
+              key={`b-${restoreKey}`}
               hideSubmit
+              initialData={restored?.b}
               onSubmit={() => {}}
               onFormSave={setFormB}
             />
@@ -282,6 +316,24 @@ export default function HemingPage() {
 
           {analysis && <AiContent text={analysis} streaming={analyzing} />}
 
+          {interrupted && (
+            <p style={{ marginTop: '8px', fontSize: '12px', color: 'var(--ji)' }}>解读中断，本次不计次数</p>
+          )}
+
+          {notice && (
+            <div style={{ padding: '12px 16px', borderRadius: '10px', border: '1px solid var(--bdr)', background: 'var(--bg-card)', fontSize: '13px', color: 'var(--tx-2)', marginTop: '12px', textAlign: 'center' }}>
+              <p>{notice.text}</p>
+              {notice.login && (
+                <a
+                  href={HEMING_LOGIN_URL}
+                  style={{ display: 'inline-block', marginTop: '8px', padding: '6px 14px', borderRadius: 'var(--r-sm)', background: 'var(--ac-bg)', border: '1px solid var(--ac-bdr)', color: 'var(--ac)' }}
+                >
+                  登录
+                </a>
+              )}
+            </div>
+          )}
+
           {analysisError && (
             <div style={{ padding: '12px 16px', borderRadius: '10px', border: '1px solid var(--bdr)', background: 'var(--bg-card)', fontSize: '13px', color: 'var(--tx-2)', marginTop: '12px' }}>
               {apiMissing
@@ -336,6 +388,7 @@ export default function HemingPage() {
                 onChange={e => setQuestion(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && !analyzing) runAnalysis(question || undefined); }}
                 placeholder="继续追问，如：哪几年是两人感情关键期？"
+                maxLength={MAX_QUESTION}
                 disabled={analyzing}
                 className="input-base"
                 style={{ fontSize: '13px', flex: 1 }}
@@ -346,7 +399,7 @@ export default function HemingPage() {
                 style={{
                   padding: '10px 20px', borderRadius: 'var(--r-sm)', border: 'none',
                   background: analyzing ? 'var(--bg-2)' : 'var(--tx-0)',
-                  color: analyzing ? 'var(--tx-3)' : 'white',
+                  color: analyzing ? 'var(--tx-3)' : 'var(--bg-0)',
                   fontSize: '13px', fontWeight: 500,
                   cursor: analyzing ? 'not-allowed' : 'pointer',
                   transition: 'all 0.15s', whiteSpace: 'nowrap',
