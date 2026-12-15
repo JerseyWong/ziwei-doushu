@@ -9,6 +9,7 @@ import { useTheme } from '@/components/ThemeProvider';
 import { AiContent } from '@/components/AiContent';
 import { readSse } from '@/lib/client/sse';
 import { savePendingBirth, takePendingBirth } from '@/lib/client/pendingBirth';
+import { birthToForm, withOrigInput } from '@/lib/client/hemingPending';
 import { refreshQuota } from '@/lib/client/useAuthState';
 
 const HEMING_LOGIN_URL = '/login?callbackUrl=/heming';
@@ -16,24 +17,6 @@ const MAX_QUESTION = 500;
 
 type Notice = { text: string; login?: boolean };
 type LeapInfo = BirthInfo & { leapMonthPolicy?: LunarMonthPolicy };
-
-/** 登录前暂存的出生信息 → 表单初值（有 origInput 时用用户原始输入的钟点） */
-function birthToForm(b: BirthInfo): Partial<BirthFormState> {
-  const o = b.origInput;
-  return {
-    name: b.name ?? '',
-    year: String(o?.year ?? b.year),
-    month: String(o?.month ?? b.month),
-    day: String(o?.day ?? b.day),
-    unknownTime: !o,
-    clockHour: String(o?.clockHour ?? 8),
-    clockMinute: String(o?.clockMinute ?? 0),
-    province: b.province ?? '',
-    city: b.city ?? '',
-    longitude: b.longitude ?? 120,
-    gender: b.gender,
-  };
-}
 
 export default function HemingPage() {
   const router = useRouter();
@@ -152,7 +135,12 @@ export default function HemingPage() {
       if (!res.ok || !res.body) {
         const reason = await res.json().then(b => b?.reason, () => undefined);
         if (res.status === 401) {
-          savePendingBirth({ kind: 'heming', a: cA.birthInfo, b: cB.birthInfo, question: q });
+          savePendingBirth({
+            kind: 'heming',
+            a: withOrigInput(cA.birthInfo, formA!),
+            b: withOrigInput(cB.birthInfo, formB!),
+            question: q,
+          });
         }
         setNotice(noticeFor(res.status, reason));
         return;

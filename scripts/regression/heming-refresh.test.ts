@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { readSse } from '../../lib/client/sse';
+import { withOrigInput } from '../../lib/client/hemingPending';
 import { savePendingBirth } from '../../lib/client/pendingBirth';
 import { formToBirthInfo } from '../../lib/ziwei/share';
 import type { BirthInfo } from '../../lib/ziwei/types';
@@ -15,7 +16,7 @@ const body = `export function makeRun(ctx) {
   const {chartA,chartB,formA,formB,generateChart,formToBirthInfo,setFormError,
     setAnalyzing,setAnalysis,setAnalysisError,setChartA,setChartB,fetch,
     setApiMissing,analysisRef,setNotice,setInterrupted,readSse,savePendingBirth,
-    refreshQuota,abortRef,analyzingRef,MAX_QUESTION} = ctx;
+    refreshQuota,abortRef,analyzingRef,MAX_QUESTION,withOrigInput} = ctx;
   const useCallback = (fn) => fn;
   ${source.slice(start, end)}
   return runAnalysis;
@@ -32,7 +33,7 @@ Object.assign(globalThis, { localStorage: {
   removeItem: (k: string) => { store.delete(k); },
 } });
 const shared = () => ({
-  setNotice: noop, setInterrupted: noop, readSse, savePendingBirth, refreshQuota: noop,
+  setNotice: noop, setInterrupted: noop, readSse, savePendingBirth, withOrigInput, refreshQuota: noop,
   abortRef: { current: null }, analyzingRef: { current: false }, MAX_QUESTION: 500,
 });
 const form = { year: '1990', month: '1', day: '1', clockHour: '8', clockMinute: '0',
