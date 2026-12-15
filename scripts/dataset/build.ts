@@ -7,7 +7,8 @@
  * 2. 第一遍：zstd -dc --long=27 流式读取，统计每个段落出现次数。
  * 3. 段落按次数降序（并列按首次出现顺序）编号 0..N-1。
  * 4. 第二遍：每张盘每个方面切段 → 编号列表 → encodeIds，按编码字节去重得 topic_texts 编号；
- *    当场解码拼回与原文比对，不一致即退出；用 generateChart 核对命宫主星 ms。
+ *    当场解码拼回与原文比对，不一致即退出；用 generateChart 核对命宫主星 ms
+ *    （排盘慢，在 BUILD_WORKERS 个工作线程里并行，默认 CPU 数减 2）。
  * 5. 输出 paragraphs.tsv、topic_texts.tsv、charts.tsv（PostgreSQL COPY 文本格式）、
  *    manifest.json、ms-mismatch.txt。ms-mismatch.txt 非空时以非零码退出。
  */
@@ -18,7 +19,9 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { once } from 'node:events';
 import { chartKey, decodeIds, encodeIds, joinParagraphs, splitParagraphs } from '../../lib/dataset/codec';
-import { generateChart } from '../../lib/ziwei/algorithm';
+import { cpus } from 'node:os';
+import { Worker } from 'node:worker_threads';
+import type { MsJob } from './ms-worker';
 
 export const TOPICS = [
   'overview', 'personality', 'love', 'career', 'wealth', 'health', 'family',
@@ -132,12 +135,47 @@ function checkRow(row: Row, file: string): number {
   return key;
 }
 
-function msMatches(row: Row): boolean {
-  const chart = generateChart({ year: row.y, month: row.m, day: row.d, hour: row.h, gender: row.g });
-  const ming = chart.palaces.find((p) => p.branch === chart.mingGongBranch);
-  const majors = (ming?.stars ?? []).filter((s) => s.type === 'major').map((s) => s.name);
-  return row.ms === null ? majors.length === 0 : majors.includes(row.ms);
+/** 工作线程池：把命宫主星核对分批派出去，返回不一致的下标。 */
+class MsPool {
+  private workers: Worker[] = [];
+  private pending = new Map<number, { resolve: (bad: number[]) => void; reject: (e: Error) => void }>();
+  private nextId = 0;
+  private rr = 0;
+
+  constructor(n: number) {
+    const file = path.join(__dirname, 'ms-worker.ts');
+    for (let i = 0; i < n; i++) {
+      const w = new Worker(file);
+      w.on('message', (msg: { id: number; bad?: number[]; error?: string }) => {
+        const p = this.pending.get(msg.id);
+        if (!p) return;
+        this.pending.delete(msg.id);
+        if (msg.error) p.reject(new Error(`ms 核对线程出错：${msg.error}`));
+        else p.resolve(msg.bad!);
+      });
+      w.on('error', (e) => {
+        for (const p of this.pending.values()) p.reject(e);
+        this.pending.clear();
+      });
+      this.workers.push(w);
+    }
+  }
+
+  check(jobs: MsJob[]): Promise<number[]> {
+    const id = this.nextId++;
+    const w = this.workers[this.rr++ % this.workers.length];
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      w.postMessage({ id, jobs });
+    });
+  }
+
+  async close() {
+    await Promise.all(this.workers.map((w) => w.terminate()));
+  }
 }
+
+const MS_BATCH = 200;
 
 const secs = (t0: number) => ((Date.now() - t0) / 1000).toFixed(1);
 
@@ -199,54 +237,80 @@ export async function build(yearsDir: string, outDir: string): Promise<number> {
   const ttWs = createWriteStream(path.join(outDir, 'topic_texts.tsv'));
   const chWs = createWriteStream(path.join(outDir, 'charts.tsv'));
   const mmWs = createWriteStream(path.join(outDir, 'ms-mismatch.txt'));
+  const nWorkers = Math.max(1, Number(process.env.BUILD_WORKERS) || cpus().length - 2);
+  const pool = new MsPool(nWorkers);
+  console.log(`[第二遍] 命宫主星核对线程 ${nWorkers} 个`);
   let mismatches = 0;
   let refs = 0;
   let charts = 0;
   let lastKey = -1;
-  for (const [i, f] of files.entries()) {
-    const t0 = Date.now();
-    const yearRows: { key: number; line: string; hashPart: string }[] = [];
-    for await (const row of readRows(path.join(yearsDir, f))) {
-      const key = checkRow(row, f);
-      const ids: number[] = [];
-      for (const t of TOPICS) {
-        const text = row.c[t];
-        const pids = splitParagraphs(text).map((p) => paraId.get(p)!);
-        refs += pids.length;
-        const enc = encodeIds(pids);
-        const back = joinParagraphs(decodeIds(enc).map((id) => paraBodies[id]));
-        if (back !== text) fail(`还原不一致：${row.k} ${t}`);
-        const encKey = Buffer.from(enc).toString('latin1');
-        let tid = textId.get(encKey);
-        if (tid === undefined) {
-          tid = textId.size;
-          textId.set(encKey, tid);
-          const hex = Buffer.from(enc).toString('hex');
-          ttHash.add(`${tid}:${md5hex(enc)}`);
-          await write(ttWs, `${tid}\t\\\\x${hex}\n`);
+  try {
+    for (const [i, f] of files.entries()) {
+      const t0 = Date.now();
+      const msChecks: Promise<string[]>[] = [];
+      let batch: { job: MsJob; k: string }[] = [];
+      const flush = () => {
+        if (batch.length === 0) return;
+        const b = batch;
+        batch = [];
+        msChecks.push(pool.check(b.map((x) => x.job)).then((bad) => bad.map((j) => b[j].k)));
+      };
+      const yearRows: { key: number; line: string; hashPart: string }[] = [];
+      for await (const row of readRows(path.join(yearsDir, f))) {
+        const key = checkRow(row, f);
+        const ids: number[] = [];
+        for (const t of TOPICS) {
+          const text = row.c[t];
+          const pids = splitParagraphs(text).map((p) => paraId.get(p)!);
+          refs += pids.length;
+          const enc = encodeIds(pids);
+          const back = joinParagraphs(decodeIds(enc).map((id) => paraBodies[id]));
+          if (back !== text) fail(`还原不一致：${row.k} ${t}`);
+          const encKey = Buffer.from(enc).toString('latin1');
+          let tid = textId.get(encKey);
+          if (tid === undefined) {
+            tid = textId.size;
+            textId.set(encKey, tid);
+            const hex = Buffer.from(enc).toString('hex');
+            ttHash.add(`${tid}:${md5hex(enc)}`);
+            await write(ttWs, `${tid}\t\\\\x${hex}\n`);
+          }
+          ids.push(tid);
         }
-        ids.push(tid);
+        batch.push({
+          job: { y: row.y, m: row.m, d: row.d, h: row.h, g: row.g, ms: row.ms },
+          k: `${row.k}\tms=${row.ms === null ? 'null' : row.ms}`,
+        });
+        if (batch.length >= MS_BATCH) flush();
+        const ms = row.ms === null ? '\\N' : copyEscape(row.ms);
+        yearRows.push({
+          key,
+          line: `${key}\t${ms}\t${ids.join('\t')}\n`,
+          hashPart: `${key}:${row.ms ?? ''}:${ids.join(':')}`,
+        });
       }
-      if (!msMatches(row)) {
-        mismatches++;
-        await write(mmWs, `${row.k}\tms=${row.ms === null ? 'null' : row.ms}\n`);
+      flush();
+      for (const bad of await Promise.all(msChecks)) {
+        for (const line of bad) {
+          mismatches++;
+          await write(mmWs, line + '\n');
+        }
       }
-      const ms = row.ms === null ? '\\N' : copyEscape(row.ms);
-      yearRows.push({
-        key,
-        line: `${key}\t${ms}\t${ids.join('\t')}\n`,
-        hashPart: `${key}:${row.ms ?? ''}:${ids.join(':')}`,
-      });
+      yearRows.sort((a, b) => a.key - b.key);
+      for (const r of yearRows) {
+        if (r.key <= lastKey) fail(`盘键重复或年份文件次序错乱：${r.key}`);
+        lastKey = r.key;
+        chHash.add(r.hashPart);
+        await write(chWs, r.line);
+      }
+      charts += yearRows.length;
+      console.log(
+        `[${i + 1}/${total}] ${f.slice(0, 9)} charts=${yearRows.length} paras=${paraBodies.length} ` +
+          `texts=${textId.size} 用时${secs(t0)}s ms不符累计=${mismatches}`,
+      );
     }
-    yearRows.sort((a, b) => a.key - b.key);
-    for (const r of yearRows) {
-      if (r.key <= lastKey) fail(`盘键重复或年份文件次序错乱：${r.key}`);
-      lastKey = r.key;
-      chHash.add(r.hashPart);
-      await write(chWs, r.line);
-    }
-    charts += yearRows.length;
-    console.log(`[${i + 1}/${total}] ${f.slice(0, 9)} charts=${yearRows.length} paras=${paraBodies.length} texts=${textId.size} 用时${secs(t0)}s`);
+  } finally {
+    await pool.close();
   }
   await Promise.all([closeStream(ttWs), closeStream(chWs), closeStream(mmWs)]);
   if (charts !== charts1) fail(`两遍盘数不一致：${charts1} vs ${charts}`);

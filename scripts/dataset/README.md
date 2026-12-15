@@ -15,7 +15,7 @@ cd ~/Desktop/ClaudeWorkSpace/data/ziwei-ds-v5/years && shasum -a 256 -c SHA256SU
 
 需要本机 `zstd`（`brew install zstd`；脚本默认找 `/usr/local/bin/zstd`，可用 `ZSTD_BIN` 覆盖）。
 
-## 1. 本地构建（不连网，约半小时以上）
+## 1. 本地构建（不连网，约 50 分钟）
 
 ```bash
 D=~/Desktop/ClaudeWorkSpace/data/ziwei-ds-v5
@@ -26,7 +26,7 @@ node --max-old-space-size=6144 --import tsx scripts/dataset/build.ts $D/years $D
 查看进度：`tail -f ~/Desktop/ClaudeWorkSpace/data/ziwei-ds-v5/build/build.log`
 
 - 先按 `SHA256SUMS.txt` 校验，不符即退出。
-- 两遍流式读取：第一遍统计段落次数并编号（次数降序，并列按首次出现），第二遍编码方面全文、逐条解码还原比对、用排盘引擎核对命宫主星。每年打印一行 `[n/101] year-YYYY charts=… paras=… texts=… 用时…s`。
+- 两遍流式读取：第一遍统计段落次数并编号（次数降序，并列按首次出现），第二遍编码方面全文、逐条解码还原比对、用排盘引擎核对命宫主星（`scripts/dataset/ms-worker.ts`，在 `BUILD_WORKERS` 个线程里并行，默认 CPU 数减 2；线程内给 iztro 的 `kot()` 加了缓存，排盘结果逐字不变）。每年打印一行 `[n/101] year-YYYY charts=… paras=… texts=… 用时…s`。
 - 产出：`paragraphs.tsv`、`topic_texts.tsv`、`charts.tsv`（PostgreSQL COPY 文本格式，bytea 为 `\x` 十六进制）、`manifest.json`（三表行数与校验值）、`ms-mismatch.txt`（命宫主星不符的盘，非空则退出码非 0）。
 - 预期：`charts=885360 paras=946619 texts=1827677`，退出码 0，`ms-mismatch.txt` 为空。
 

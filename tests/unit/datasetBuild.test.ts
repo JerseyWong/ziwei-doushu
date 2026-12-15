@@ -10,6 +10,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { generateChart } from '@/lib/ziwei/algorithm';
 import { chartKey, decodeIds, joinParagraphs } from '@/lib/dataset/codec';
+import { memoizeIztroKot } from '@/scripts/dataset/ms-worker';
 
 const ZSTD = process.env.ZSTD_BIN ?? '/usr/local/bin/zstd';
 const ROOT = path.resolve(__dirname, '../..');
@@ -141,6 +142,17 @@ describe('datasetBuild', () => {
     expect(r.code).not.toBe(0);
     expect(existsSync(path.join(o3, 'manifest.json'))).toBe(false);
   }, 60_000);
+
+  test('ms 核对线程给 iztro kot 加缓存后，排盘结果逐字不变', () => {
+    const samples: Birth[] = [];
+    for (let i = 0; i < 48; i++) {
+      samples.push({ y: 1950 + i * 2, m: (i % 12) + 1, d: (i % 28) + 1, h: i % 12, g: i % 2 ? 'female' : 'male' });
+    }
+    const gen = (b: Birth) => JSON.stringify(generateChart({ year: b.y, month: b.m, day: b.d, hour: b.h, gender: b.g }));
+    const before = samples.map(gen);
+    memoizeIztroKot();
+    expect(samples.map(gen)).toEqual(before);
+  });
 
   /** 从库里还原 3 张盘全部方面，与夹具原文逐字比对。 */
   async function expectRoundtrip(q: <T>(sql: string, params?: unknown[]) => Promise<T[]>) {
