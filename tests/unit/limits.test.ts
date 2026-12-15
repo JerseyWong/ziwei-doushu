@@ -19,3 +19,8 @@ test("valid and invalid values", () => {
     globalLimit: 500,
   });
 });
+
+test("0 is accepted (kill switch)", () => {
+  expect(limitsFromEnv({ DAILY_MESSAGE_LIMIT: "0" }).defaultLimit).toBe(0);
+  expect(limitsFromEnv({ GLOBAL_DAILY_LIMIT: "0" }).globalLimit).toBe(0);
+});
