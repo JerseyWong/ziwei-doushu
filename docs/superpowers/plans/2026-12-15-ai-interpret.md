@@ -316,9 +316,9 @@ grant select on all tables in schema public to ziwei_reader;
 - Produces:
   - `birthInfoSchema`（zod，含 `leapMonthPolicy` 四值可选）与 `chartFromBirthInfo(b: BirthInfo): ZiweiChart`（`generateChart(b, { leapMonth: b.leapMonthPolicy })`）——`lib/server/birth.ts`
   - `chartFacts(chart: ZiweiChart, opts: { view: YunxianView; liunianYear: number }): string`
-  - `allowedStars(chart, opts): Set<string>`：盘上所有星 + 所选大限与流年四化涉及的星
-  - `checkStars(answer: string, allowed: Set<string>): string[]`：只认 14 主星 + 左辅右弼文昌文曲天魁天钺 + 擎羊陀罗火星铃星地空地劫 + 禄存天马；返回不在 `allowed` 里的星名（去重、按首次出现排序）
-  - `starFootnote(missing: string[]): string` → `\n\n<small>注：上文提到的${missing.join('、')}不在你的命盘上，请以命盘为准。</small>`；空数组返回 `''`
+  - `type StarMismatch = { star: string; claimed: string; actual: string }`（`claimed`/`actual` 为宫名，如「命宫」；`actual` 为空串表示该星不在本盘）
+  - `checkStars(answer: string, chart: ZiweiChart): StarMismatch[]`（裁决 R1：核对「星—宫」说法，而非「星是否在盘上」——14 主星和常用辅煞星每张盘都必然全部在盘上）：只认 14 主星 + 左辅右弼文昌文曲天魁天钺 + 擎羊陀罗火星铃星地空地劫 + 禄存天马；在同一分句（不跨 `，。；！？\n`）内同时出现宫名（十二宫名，「交友」等同「仆役」，可省略「宫」字后缀以「X宫」形式出现）与星名时，若该星实际不在该宫（空宫时也不在借来的对宫）即记一条；同一 `(star, claimed)` 只记一次，按首次出现排序
+  - `starFootnote(items: StarMismatch[]): string` → `\n\n<small>注：上文说${star}在${claimed}，但你的命盘上${star}在${actual}，请以命盘为准。</small>`（多条在一个 `<small>` 内以「；」连接）；空数组返回 `''`
   - `pickQuotes(keywords: string[]): { quotes: string[]; classics: string[] }`：倪师原话 ≤ 12 条（每条带「《天纪》讲次 时间点」出处），古籍 ≤ 6 段；同输入结果稳定
   - `buildSystemPrompt(): string`（设计 5.5 第 5 条全部要求）
   - `buildMaterial(input: { chart; view; liunianYear; datasetTexts: { overview?: string; topic?: { key: TopicKey; text: string } } }): string`：有数据集文字时附「命格总览」与当前方面（两者同一方面只附一次）；没有时附 `pickQuotes` 结果
@@ -346,11 +346,15 @@ test('范围外附原话，且稳定', () => {
   expect(m1).toContain('《天纪》');
   expect(buildMaterial({ chart: c, view: 'mingpan', liunianYear: 2026, datasetTexts: {} })).toBe(m1);
 });
-test('星曜核对', () => {
-  const allowed = allowedStars(c, { view: 'mingpan', liunianYear: 2026 });
-  const missing = [...['紫微','天机','太阳','武曲','天同','廉贞','天府','太阴','贪狼','巨门','天相','天梁','七杀','破军']].filter(s => !allowed.has(s));
-  expect(checkStars(`你的命宫有${missing[0]}`, allowed)).toEqual([missing[0]]);
-  expect(checkStars('你的命宫有天府', allowed)).toEqual([]);
+test('星曜核对：星—宫说法', () => {
+  // 1990-01-01 子时男：命宫天府（丑）
+  expect(checkStars('你的命宫有天府，主稳重', c)).toEqual([]);
+  const wrong = checkStars('你的命宫坐紫微。', c);
+  expect(wrong).toHaveLength(1);
+  expect(wrong[0].star).toBe('紫微'); expect(wrong[0].claimed).toBe('命宫');
+  expect(wrong[0].actual).toBe(c.palaces.find(p => p.stars.some(s => s.name === '紫微'))!.name);
+  expect(checkStars('命宫很好。紫微在别处', c)).toEqual([]);            // 不跨句号
+  expect(starFootnote(wrong)).toContain('请以命盘为准');
   expect(starFootnote([])).toBe('');
 });
 ```
@@ -371,9 +375,9 @@ test('星曜核对', () => {
 - Consumes: Task 2 额度与锁；Task 7 `requireAllowedUser readTopic getDatasetQuery`；Task 8 provider、`selfHarmPrecheck crisisMessage`；Task 9 全部。
 - Produces:
   - `limitsFromEnv(env)` → `{ defaultLimit: 20, globalLimit: 500, adminEmails }`（读 `DAILY_MESSAGE_LIMIT`、`GLOBAL_DAILY_LIMIT`）
-  - `runChat(db, deps: { provider; now; defaultLimit; globalLimit; maxOutputTokens; timeoutMs?: number /* 缺省 285_000 */ ; dataset: DatasetQuery }, input: { userId: string; dailyLimit: number | null; system: string; material: string; messages: Msg[]; allowed: Set<string>; signal: AbortSignal }): Promise<{ kind: 'user_exhausted' | 'global_exhausted' | 'in_progress' } | { kind: 'stream'; body: ReadableStream<Uint8Array> }>`
-  - 顺序：安全预检（命中则直接返回只含求助文字的 SSE 流，不扣不锁）→ `acquireLock` → `reserve` → 调模型逐段写 `delta` → 结束后 `checkStars`，有缺失则再写一段 `starFootnote` → `[DONE]` → 释放锁。任何失败（模型错、安全拦截、截断、超时、客户端取消）：写 `{"error":"interrupted"}`（客户端已断开则不写）→ `refund` → 释放锁。
-  - 每次调用结束打一行日志 `console.info(JSON.stringify({ evt: 'ai_call', route, ok, errorClass?, ms, promptTokens, outputTokens, groundingWarning: missing.length > 0 }))`；**不含**提问、回答、出生信息；错误信息照塔罗 `interpret.ts` 的做法把提问文字替换成 `[redacted]`。
+  - `runChat(db, deps: { provider; now; defaultLimit; globalLimit; maxOutputTokens; timeoutMs?: number /* 缺省 285_000 */ ; dataset: DatasetQuery }, input: { userId: string; dailyLimit: number | null; system: string; material: string; messages: Msg[]; chart: ZiweiChart; signal: AbortSignal }): Promise<{ kind: 'user_exhausted' | 'global_exhausted' | 'in_progress' } | { kind: 'stream'; body: ReadableStream<Uint8Array> }>`
+  - 顺序：安全预检（命中则直接返回只含求助文字的 SSE 流，不扣不锁）→ `acquireLock` → `reserve` → 调模型逐段写 `delta` → 结束后 `checkStars(全文, chart)`，有不符则再写一段 `starFootnote` → `[DONE]` → 释放锁。任何失败（模型错、安全拦截、截断、超时、客户端取消）：写 `{"error":"interrupted"}`（客户端已断开则不写）→ `refund` → 释放锁。
+  - 每次调用结束打一行日志 `console.info(JSON.stringify({ evt: 'ai_call', route, ok, errorClass?, ms, promptTokens, outputTokens, groundingWarning: mismatches.length > 0 }))`；**不含**提问、回答、出生信息；错误信息照塔罗 `interpret.ts` 的做法把提问文字替换成 `[redacted]`。
   - 材料放进第一条 user 消息之前，作为一条单独的 user 消息（`【命盘材料】\n…`），不占 10 条名额。
   - `/api/interpret`：zod 校验 `{ birthInfo, messages (1..∞，最后一条 user，单条 ≤ 4000 字), view?, liunianYear? (1900–2100 整数，缺省为北京时间当年), topic? }`，只取最近 10 条；`readTopic` 取 `overview` 与 `topic`（缺省 `overview`）；状态码 401 / 400 / 409 / 429（`{reason:'user_limit'|'global_limit'}`）；`maxDuration = 300`；`runtime = 'nodejs'`。
   - `/api/heming`：`{ birthInfoA, birthInfoB, question? (≤ 500 字) }`，材料用 `buildHemingMaterial`，消息为单条 user（`question` 或「请分析两人的合盘」），其余同上。
@@ -383,7 +387,7 @@ test('星曜核对', () => {
   - `client cancel refunds and unlocks`：读到第一段后 `reader.cancel()`，`remaining` 为 20，随后立刻再发一条得到 `stream`。
   - 同一用户并发两条：第二条 `in_progress`。
   - 自伤关键词：返回 SSE 含求助文字，`remaining` 不变。
-  - 回答含盘上没有的主星：最后一段 `delta` 含「不在你的命盘上」，`remaining` 为 19。
+  - 回答把星说错宫（假模型输出「你的命宫坐紫微。」，盘用 1990-01-01 子时男）：最后一段 `delta` 含「请以命盘为准」，`remaining` 为 19。
   - 发 12 条消息：传给假模型的 `messages` 为材料 1 条 + 最近 10 条。
   - 日志：截获 `console.info`，断言有 `evt:'ai_call'` 一行，且不含提问原文与出生年份。
   - 路由：未登录 401；单条 4001 字 400；`liunianYear: 1899` 400；额度用完 429 且 `reason === 'user_limit'`。
