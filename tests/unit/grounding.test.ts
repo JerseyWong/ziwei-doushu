@@ -131,12 +131,39 @@ describe("星曜核对", () => {
     expect(checkStars("命宫对宫是紫微", c)).toEqual([]);
     expect(checkStars("命宫三方会照紫微", c)).toEqual([]);
   });
+  test("无、照、拱、夹、不落、三合、假设与比喻说法不记（命宫天府，紫微不在命宫）", () => {
+    for (const s of [
+      "命宫无紫微",
+      "紫微照命宫",
+      "紫微遥照命宫",
+      "紫微拱命宫",
+      "命宫被紫微与擎羊所夹",
+      "紫微不落命宫",
+      "紫微不居命宫",
+      "紫微不守命宫",
+      "紫微不临命宫",
+      "紫微与命宫三合",
+      "若紫微在命宫则更好",
+      "如果命宫有紫微就更稳",
+      "像紫微坐命宫的人",
+      "命宫坐紫微之人多半稳重",
+      "命宫借对宫紫微",
+    ])
+      expect(checkStars(s, c), s).toEqual([]);
+  });
+  test("真说错的仍要报：「无论」「借助」不当作否定或借星", () => {
+    const zw = { star: "紫微", claimed: "命宫", actual: palaceOf("紫微") };
+    expect(checkStars("命宫的紫微对你影响不大", c)).toEqual([zw]);
+    expect(checkStars("命宫无论如何有紫微坐守", c)).toEqual([zw]);
+    expect(checkStars("命宫借助紫微的力量", c)).toEqual([zw]);
+    expect(checkStars("命宫借此紫微坐守", c)).toEqual([zw]);
+  });
   test("同一分句有多个宫时，星在其中一宫即不算错", () => {
     expect(checkStars("命宫天府与福德宫紫微相呼应", c)).toEqual([]);
   });
   test("脚注格式", () => {
     expect(starFootnote([{ star: "紫微", claimed: "命宫", actual: "福德" }])).toBe(
-      "\n\n<small>注：上文说紫微在命宫，但你的命盘上紫微在福德，请以命盘为准。</small>",
+      "\n\n<small>注：上文说紫微在命宫，但你的命盘上紫微在福德宫，请以命盘为准。</small>",
     );
     expect(
       starFootnote([
@@ -144,7 +171,7 @@ describe("星曜核对", () => {
         { star: "天府", claimed: "夫妻", actual: "命宫" },
       ]),
     ).toBe(
-      "\n\n<small>注：上文说紫微在命宫，但你的命盘上紫微在福德，请以命盘为准；上文说天府在夫妻，但你的命盘上天府在命宫，请以命盘为准。</small>",
+      "\n\n<small>注：上文说紫微在命宫，但你的命盘上紫微在福德宫，请以命盘为准；上文说天府在夫妻宫，但你的命盘上天府在命宫，请以命盘为准。</small>",
     );
   });
 });

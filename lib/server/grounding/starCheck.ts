@@ -1,4 +1,5 @@
 import type { Palace, ZiweiChart } from "@/lib/ziwei/types";
+import { palaceLabel } from "./facts";
 
 /** 回答里「某星在某宫」的说法与命盘不符。宫名用引擎的宫名（如「命宫」「仆役」）；actual 为空串表示该星不在本盘。 */
 export type StarMismatch = { star: string; claimed: string; actual: string };
@@ -14,10 +15,12 @@ const CHECKED_STARS = [
 const CLAUSE_SPLIT = /[，。；！？\n]/;
 /** 宫名前紧挨着运限词时，说的是大限 / 流年等的宫，不按本命盘核对。 */
 const YUNXIAN_PREFIX = /(大限|流年|流月|流日|流时|小限|童限)的?$/;
-/** 星与宫之间出现否定或会照、借对宫等关系词时，不是「星坐此宫」的说法。 */
-// 按短语匹配，避免「会有」「非常」这类常见字把整句漏掉。
+/** 星与宫之间出现否定或会照、拱、借对宫等关系词时，不是「星坐此宫」的说法。 */
+// 按短语匹配，避免「会有」「非常」「无论」「借助」这类常见字把整句漏掉。
 const NOT_SITTING =
-  /不在|不是|不见|不坐|不入|没有|没在|并无|并非|并未|绝非|未见|未坐|未入|无主星|对宫|三方|四正|会照|会合|相会|来会|会到|照会|拱照|相夹|夹命|夹着|冲照|相冲|冲到|飞入|飞化|借/;
+  /不在|不是|不见|不坐|不入|不落|不居|不守|不临|没有|没在|并无|并非|并未|绝非|未见|未坐|未入|无(?!论)|对宫|三方|四正|三合|会照|会合|相会|来会|会到|照|拱|夹|冲照|相冲|冲到|飞入|飞化|借对宫|借星|借入|借来/;
+/** 分句里出现假设、比喻、泛指或夹宫、三合说法时，整句不是在说本盘某星坐某宫。 */
+const NOT_ASSERTION = /若|如果|假如|假设|像|如同|一类|之人|的人|三合|夹/;
 
 type Mention = { start: number; end: number; name: string };
 
@@ -58,7 +61,7 @@ export function checkStars(answer: string, chart: ZiweiChart): StarMismatch[] {
     for (const [form, p] of forms)
       for (const i of findAll(clause, form))
         if (!YUNXIAN_PREFIX.test(clause.slice(0, i))) palaces.push({ start: i, end: i + form.length, name: p.name });
-    if (palaces.length === 0) continue;
+    if (palaces.length === 0 || NOT_ASSERTION.test(clause)) continue;
 
     const stars: Mention[] = [];
     for (const s of CHECKED_STARS)
@@ -87,8 +90,8 @@ export function starFootnote(items: StarMismatch[]): string {
   if (items.length === 0) return "";
   const lines = items.map((m) =>
     m.actual
-      ? `上文说${m.star}在${m.claimed}，但你的命盘上${m.star}在${m.actual}，请以命盘为准`
-      : `上文说${m.star}在${m.claimed}，但你的命盘上没有${m.star}，请以命盘为准`,
+      ? `上文说${m.star}在${palaceLabel(m.claimed)}，但你的命盘上${m.star}在${palaceLabel(m.actual)}，请以命盘为准`
+      : `上文说${m.star}在${palaceLabel(m.claimed)}，但你的命盘上没有${m.star}，请以命盘为准`,
   );
   return `\n\n<small>注：${lines.join("；")}。</small>`;
 }
