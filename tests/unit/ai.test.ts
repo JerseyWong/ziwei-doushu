@@ -31,13 +31,14 @@ afterEach(() => vi.unstubAllEnvs());
 
 // ---------- fake ----------
 
-test("fake provider streams a Markdown reading in several chunks", async () => {
+test("fake provider streams a reading in the target format in several chunks", async () => {
   const s = createFakeProvider().stream(input());
   const chunks: string[] = [];
   for await (const c of s) chunks.push(c.text);
   expect(chunks.length).toBeGreaterThan(3);
   const text = chunks.join("");
-  expect(text.match(/^## /gm)!.length).toBeGreaterThan(2);
+  expect(text.match(/^\*\*【.+】\*\*$/gm)!.length).toBeGreaterThan(2);
+  expect(text).not.toMatch(/^#/m);
   const u = s.usage();
   expect(u.promptTokens).toBeGreaterThan(0);
   expect(u.outputTokens).toBeGreaterThan(0);
@@ -67,7 +68,7 @@ test("fake provider stops with AbortError when aborted", async () => {
 
 test("getProvider picks by AI_PROVIDER", async () => {
   vi.stubEnv("AI_PROVIDER", "fake");
-  expect(await collect(getProvider().stream(input()))).toMatch(/^## /m);
+  expect(await collect(getProvider().stream(input()))).toMatch(/^\*\*【整体格局】\*\*$/m);
   vi.stubEnv("AI_PROVIDER", "gemini");
   vi.stubEnv("GEMINI_API_KEY", "k");
   generateContentStream.mockResolvedValue((async function* () { yield { text: "g" }; })());

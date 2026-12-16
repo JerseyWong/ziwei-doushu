@@ -6,11 +6,11 @@ import { abortError, type AiProvider, type AiStream, type AiStreamInput, type Ai
 const FAKE_USAGE: AiUsage = { promptTokens: 1200, outputTokens: 800 };
 
 const CHUNKS = [
-  "## 整体格局\n\n命宫坐守的星曜决定了你的基调，这张盘整体偏稳，重在积累。\n\n",
-  "## 性格与天赋\n\n你做事有分寸，遇到变动时会先观察再行动。\n\n",
-  "## 事业\n\n事业宫有助力，适合稳步推进，不宜急于求成。\n\n",
-  "## 感情\n\n感情上宜多沟通，少猜测，彼此留出空间。\n\n",
-  "## 小结\n\n命盘显示的是倾向，不是定数；具体选择仍在你自己手里。\n",
+  "**【整体格局】**\n命宫坐守的星曜决定了你的基调，这张盘整体偏稳，重在积累。\n\n",
+  "**【性格与天赋】**\n你做事有分寸，遇到变动时会先观察再行动。\n\n",
+  "**【事业】**\n事业宫有助力，适合稳步推进，不宜急于求成。\n\n",
+  "**【感情】**\n感情上宜多沟通，少猜测，彼此留出空间。\n\n",
+  "**【小结】**\n命盘显示的是倾向，不是定数；具体选择仍在你自己手里。\n",
 ];
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {
