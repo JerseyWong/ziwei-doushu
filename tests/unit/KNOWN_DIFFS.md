@@ -2,6 +2,8 @@
 
 对应测试：`tests/unit/iztroCross.test.ts`。
 
+**发版前、升级 iztro 时跑 `npm run test:cross`。** 这项比对约 3 分钟，`npm run test:unit` 默认排除它（见 `package.json` 的 `test:unit` / `test:cross` 两条脚本）。
+
 ## 比对口径
 
 - 样本：固定种子 `20261215`，mulberry32 生成 2,000 个出生信息；公历年 1900–2100（其中 1950 前 480 个、2050 后 489 个），月、日在真实存在的日期里均匀取，时辰支 0–11，男女各半。样本中闰月出生 55 个（闰月初一至十五 30 个，十六及以后 25 个）。
