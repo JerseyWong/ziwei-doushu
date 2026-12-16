@@ -133,7 +133,7 @@ describe("InsightPanel 命盘分析 + AI 对话", () => {
     fireEvent.click(screen.getByRole("tab", { name: "事业职业" }));
     await screen.findByText("career 的正文");
     expect(urls("/api/interpret")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "让 AI 展开讲讲" }));
+    fireEvent.click(screen.getByRole("button", { name: /让 AI 展开讲讲/ }));
     await screen.findByText("你好，世界");
     const reqs = urls("/api/interpret");
     expect(reqs).toHaveLength(1);
@@ -180,5 +180,30 @@ describe("InsightPanel 命盘分析 + AI 对话", () => {
     const note = await screen.findByText("注：盘中没有某星。");
     expect(note.tagName).toBe("SMALL");
     expect(document.body.textContent).not.toContain("<small>");
+  });
+  test("正文标题显示对应宫位与主星，命宫不重复「宫」字", async () => {
+    const r = mount();
+    await screen.findByText("overview 的正文");
+    const majors = (name: string) => palace(name).stars.filter((x) => x.type === "major").map((x) => x.name);
+    const label = (stars: string[]) => (stars.length ? stars.join(" ") : "空宫");
+    expect(screen.getByText(`命宫 · ${label(majors("命宫"))}`)).toBeTruthy();
+    expect(document.body.textContent).not.toContain("命宫宫");
+    r.rerender(<InsightPanel chart={chart} selectedPalace={palace("疾厄")} view="liunian" liunianYear={2027} />);
+    await screen.findByText("health 的正文");
+    expect(screen.getByRole("heading", { name: "健康状况" })).toBeTruthy();
+    expect(screen.getByText(`疾厄宫 · ${label(majors("疾厄"))}`)).toBeTruthy();
+  });
+
+  test("未提问时显示示例问题与剩余次数；点示例问题才请求 AI，之后示例问题收起", async () => {
+    mount();
+    await screen.findByText("overview 的正文");
+    expect(screen.getByText(/今日剩余 20 次/)).toBeTruthy();
+    expect(urls("/api/interpret")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "2027 年整体运势怎么样？" }));
+    await screen.findByText("你好，世界");
+    const reqs = urls("/api/interpret");
+    expect(reqs).toHaveLength(1);
+    expect(reqs[0].body.messages).toEqual([{ role: "user", content: "2027 年整体运势怎么样？" }]);
+    expect(screen.queryByRole("button", { name: "我适合什么样的工作？" })).toBeNull();
   });
 });

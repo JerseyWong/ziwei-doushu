@@ -64,3 +64,12 @@ for (const [name, src] of [['隐私页', privacy], ['条款页', terms]] as cons
   assert.ok(src.includes('contactEmail()') && src.includes('mailto:'), `${name}应显示站长联系邮箱`);
   assert.ok(!src.includes('站长公布的邮箱'), `${name}不应留「站长公布的邮箱」占位`);
 }
+
+// 排盘页与合盘页：本站是小范围内部试用，不留上游「引擎 Demo / 商业版 / 开源版不含接口」的说法
+{
+  const chartPage = read('app/chart/page.tsx');
+  const hemingPage = read('app/heming/page.tsx');
+  assert.ok(chartPage.includes('小范围内部试用'), '排盘页应说明小范围内部试用');
+  for (const word of ['引擎 Demo', '商业版界面']) assert.ok(!chartPage.includes(word), `排盘页不应含「${word}」`);
+  assert.ok(!hemingPage.includes("'开源版不含"), '合盘页提示不应说开源版不含接口');
+}

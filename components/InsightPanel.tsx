@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import AnalysisPanel from './AnalysisPanel';
+import AnalysisPanel, { type TopicHeading } from './AnalysisPanel';
 import AiChat, { type PendingQuestion } from './AiChat';
 import { CHART_LOGIN_URL, savePendingChart, useAuthState } from '@/lib/client/useAuthState';
 import { TOPIC_LABEL, TOPIC_PALACE_NAME, type TopicKey } from '@/lib/ziwei/db-analysis';
@@ -21,14 +21,22 @@ function topicForPalace(palace: Palace): TopicKey | undefined {
   return (Object.keys(TOPIC_LABEL) as TopicKey[]).find(k => TOPIC_PALACE_NAME[k] === palace.name);
 }
 
+/** 方面 → 对应宫位与其主星（空宫时为空数组） */
+function headingFor(chart: ZiweiChart, topic: TopicKey): TopicHeading | undefined {
+  const name = TOPIC_PALACE_NAME[topic];
+  const p = chart.palaces.find(x => x.name === name);
+  if (!p) return undefined;
+  return { palace: name, stars: p.stars.filter(st => st.type === 'major').map(st => st.name) };
+}
+
 function LoginPrompt({ chart }: { chart: ZiweiChart }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 py-6 text-center">
-      <p className="text-[11px]" style={{ color: 'var(--tx-2)' }}>登录后查看</p>
+      <p className="text-[12px]" style={{ color: 'var(--tx-2)' }}>登录后查看</p>
       <a
         href={CHART_LOGIN_URL}
         onClick={() => savePendingChart(chart.birthInfo)}
-        className="px-3 py-1.5 rounded-lg text-[11px] font-medium"
+        className="px-4 py-2 rounded-lg text-[12px] font-medium"
         style={{ background: 'var(--ac-bg)', border: '1px solid var(--ac-bdr)', color: 'var(--ac)' }}
       >
         登录
@@ -45,6 +53,7 @@ export default function InsightPanel({ chart, selectedPalace, view = 'mingpan', 
   const auth = useAuthState();
   const [topic, setTopic] = useState<TopicKey>(() => (selectedPalace && topicForPalace(selectedPalace)) || 'overview');
   const [pendingQuestion, setPendingQuestion] = useState<PendingQuestion | null>(null);
+  const [chatActive, setChatActive] = useState(false);
   const questionId = useRef(0);
 
   useEffect(() => {
@@ -56,15 +65,17 @@ export default function InsightPanel({ chart, selectedPalace, view = 'mingpan', 
   const year = liunianYear ?? new Date().getFullYear();
 
   return (
-    <div className="flex flex-col h-[min(44rem,80dvh)] min-h-0 min-w-0 rounded-xl overflow-hidden card-glass">
+    <div className="flex flex-col min-w-0 rounded-xl overflow-hidden card-glass lg:absolute lg:inset-0 lg:min-h-0">
       <section
         aria-label="命盘分析"
-        className="flex-shrink-0 flex flex-col max-h-[55%] min-h-0"
+        // 桌面端面板与命盘等高：对话未开始时分析区占满，开始后上下约各一半。手机上随内容自然变高、整页滚动。
+        className={`${chatActive ? 'lg:basis-[48%] lg:shrink-0' : 'lg:flex-1'} flex flex-col lg:min-h-0`}
         style={{ borderBottom: '1px solid var(--bdr)' }}
       >
         {auth.status === 'user' && (
           <AnalysisPanel
             birthInfo={chart.birthInfo}
+            heading={headingFor(chart, topic)}
             topic={topic}
             onTopicChange={setTopic}
             onAskAi={text => setPendingQuestion({ id: ++questionId.current, text })}
@@ -87,6 +98,8 @@ export default function InsightPanel({ chart, selectedPalace, view = 'mingpan', 
           liunianYear={year}
           topic={topic}
           pendingQuestion={pendingQuestion}
+          remaining={auth.remaining}
+          onActiveChange={setChatActive}
         />
       )}
     </div>

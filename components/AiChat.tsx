@@ -28,6 +28,15 @@ interface AiChatProps {
   topic: TopicKey;
   /** 外部（「让 AI 展开讲讲」）发来的问题；id 变化即发送一次 */
   pendingQuestion?: PendingQuestion | null;
+  /** 今日剩余次数（显示在标题栏） */
+  remaining?: number;
+  /** 对话是否已开始（有消息、正在回答或有提示）；面板据此分配上下高度 */
+  onActiveChange?: (active: boolean) => void;
+}
+
+/** 还没提问时给出的示例问题；点击即发送，计 1 次 */
+export function sampleQuestions(liunianYear: number): string[] {
+  return [`${liunianYear} 年整体运势怎么样？`, '我适合什么样的工作？', '感情上要注意什么？'];
 }
 
 function noticeFor(status: number, reason: unknown): Notice {
@@ -40,7 +49,7 @@ function noticeFor(status: number, reason: unknown): Notice {
 }
 
 /** AI 对话：每条提问计 1 次；对话只存在组件状态里，不写服务器。 */
-export default function AiChat({ birthInfo, view, liunianYear, topic, pendingQuestion }: AiChatProps) {
+export default function AiChat({ birthInfo, view, liunianYear, topic, pendingQuestion, remaining, onActiveChange }: AiChatProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -50,6 +59,9 @@ export default function AiChat({ birthInfo, view, liunianYear, topic, pendingQue
   const loadingRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const active = messages.length > 0 || loading || notice !== null;
+  useEffect(() => { onActiveChange?.(active); }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 离开页面时中止进行中的请求，服务器据此退还次数并解锁
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -128,12 +140,28 @@ export default function AiChat({ birthInfo, view, liunianYear, topic, pendingQue
   }, [pendingQuestion?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="flex-1 flex flex-col min-h-0">
-      <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-4 min-h-0">
-        {messages.length === 0 && !notice && (
-          <p className="text-[10px] text-center pt-2" style={{ color: 'var(--tx-3)' }}>
-            向 AI 追问命盘细节，每条提问计 1 次
-          </p>
+    <div className={`${active ? 'lg:flex-1' : ''} flex flex-col lg:min-h-0`}>
+      <div className="shrink-0 px-4 pt-3 flex items-center gap-1.5 text-[11px] tracking-widest" style={{ color: 'var(--tx-3)' }}>
+        <span style={{ color: 'var(--ac)' }}>✦</span>问 AI
+        {typeof remaining === 'number' && (
+          <span className="ml-auto tracking-normal text-[10px]">今日剩余 {remaining} 次 · 每条提问计 1 次</span>
+        )}
+      </div>
+      <div ref={scrollRef} className={`${active ? 'lg:flex-1' : ''} max-h-[65dvh] lg:max-h-none overflow-y-auto overscroll-contain px-4 py-3 space-y-4 min-h-0`}>
+        {!active && (
+          <div className="flex flex-wrap gap-1.5">
+            {sampleQuestions(liunianYear).map(q => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => void send(q, false)}
+                className="px-2.5 py-1.5 rounded-full text-[12px] transition-opacity hover:opacity-80"
+                style={{ background: 'var(--bg-card)', border: '1px solid var(--bdr)', color: 'var(--tx-2)' }}
+              >
+                {q}
+              </button>
+            ))}
+          </div>
         )}
 
         {messages.map((msg, i) => {
@@ -141,7 +169,7 @@ export default function AiChat({ birthInfo, view, liunianYear, topic, pendingQue
             return (
               <div key={i} className="flex justify-end">
                 <div
-                  className="max-w-[85%] rounded-xl px-3 py-2 text-[11px] whitespace-pre-wrap"
+                  className="max-w-[85%] rounded-xl px-3 py-2 text-[13px] whitespace-pre-wrap"
                   style={{ background: 'var(--ac-bg)', border: '1px solid var(--ac-bdr)', color: 'var(--ac)' }}
                 >
                   {msg.content}
@@ -152,23 +180,23 @@ export default function AiChat({ birthInfo, view, liunianYear, topic, pendingQue
           const isLast = i === messages.length - 1;
           return (
             <div key={i}>
-              <div className="text-[9px] tracking-widest mb-2 flex items-center gap-1.5" style={{ color: 'var(--tx-3)' }}>
+              <div className="text-[10px] tracking-widest mb-2 flex items-center gap-1.5" style={{ color: 'var(--tx-3)' }}>
                 <span style={{ color: 'var(--ac)', opacity: 0.4 }}>✦</span>
                 AI 解读
               </div>
               {msg.content && <AiContent text={msg.content} streaming={loading && isLast} />}
               {!msg.content && loading && isLast && (
-                <p className="text-[10px] animate-pulse" style={{ color: 'var(--tx-3)' }}>解读生成中…</p>
+                <p className="text-[12px] animate-pulse" style={{ color: 'var(--tx-3)' }}>解读生成中…</p>
               )}
               {msg.interrupted && (
-                <p className="mt-1 text-[10px]" style={{ color: 'var(--ji)' }}>解读中断，本次不计次数</p>
+                <p className="mt-1 text-[11px]" style={{ color: 'var(--ji)' }}>解读中断，本次不计次数</p>
               )}
             </div>
           );
         })}
 
         {notice && (
-          <div className="text-[11px] text-center" style={{ color: 'var(--tx-2)' }}>
+          <div className="text-[12px] text-center" style={{ color: 'var(--tx-2)' }}>
             <p>{notice.text}</p>
             {notice.login && (
               <a
@@ -184,7 +212,7 @@ export default function AiChat({ birthInfo, view, liunianYear, topic, pendingQue
         )}
       </div>
 
-      <div className="flex-shrink-0 px-3 pb-3 pt-2" style={{ borderTop: '1px solid var(--bdr)' }}>
+      <div className="flex-shrink-0 px-3 pb-3 pt-2.5" style={{ borderTop: '1px solid var(--bdr)' }}>
         <div className="flex gap-2">
           <input
             type="text"
@@ -196,7 +224,7 @@ export default function AiChat({ birthInfo, view, liunianYear, topic, pendingQue
             }}
             placeholder="继续追问，如：今年适合换工作吗？"
             disabled={loading}
-            className="flex-1 min-w-0 rounded-lg px-3 py-2 text-[11px] focus:outline-none transition-colors"
+            className="flex-1 min-w-0 rounded-lg px-3 py-2.5 text-[13px] focus:outline-none transition-colors"
             style={{ background: 'var(--bg-card)', border: '1px solid var(--bdr)', color: 'var(--tx-1)' }}
           />
           <button
@@ -204,7 +232,7 @@ export default function AiChat({ birthInfo, view, liunianYear, topic, pendingQue
             onClick={() => void send(input, true)}
             disabled={loading || !input.trim()}
             aria-label="发送"
-            className="px-3 py-2 rounded-lg text-[11px] font-medium transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+            className="px-4 py-2.5 rounded-lg text-[13px] font-medium transition-all disabled:opacity-30 disabled:cursor-not-allowed"
             style={{ background: 'var(--ac-bg)', border: '1px solid var(--ac-bdr)', color: 'var(--ac)' }}
           >
             {loading ? '…' : '发送'}

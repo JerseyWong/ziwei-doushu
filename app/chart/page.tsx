@@ -25,14 +25,9 @@ function RestorePendingChart({ onRestore }: { onRestore: (chart: ZiweiChart) => 
 }
 
 /**
- * 命盘页 —— 开源版「排盘引擎 Demo」
- *
- * 这是一个最小可运行示例：用本仓库的排盘引擎 generateChart() 配合基础 UI
- * 组件，渲染一张完整紫微命盘 + 基础解读，并支持本命 / 大限 / 流年切换。
- *
- * 说明：线上商业版的完整交互界面（重设计的新 UI、AI 流式解读、合盘、分享
- * 卡片等）不在开源范围内；但排盘内核——安星算法、四化、格局识别、古籍库——
- * 完全开放（见 lib/ziwei/*），可自由二次开发出你自己的界面。
+ * 命盘页：用排盘引擎 generateChart() 起盘，左侧命盘（本命 / 大限 / 流年切换），
+ * 右侧命盘分析（数据集）与 AI 对话。本站为小范围内部试用：排盘公开，
+ * 命盘分析与 AI 对话需登录且在白名单内。
  */
 export default function ChartPage() {
   const [chart, setChart] = useState<ZiweiChart | null>(null);
@@ -48,9 +43,9 @@ export default function ChartPage() {
         <RestorePendingChart onRestore={setChart} />
         <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>紫微斗数排盘</h1>
         <p style={{ color: '#888', marginBottom: 32, fontSize: 14, lineHeight: 1.7 }}>
-          输入出生年月日时，开源排盘引擎即时生成命盘。
+          输入出生年月日时，即时生成命盘。
           <br />
-          （本页为引擎 Demo，完整商业版界面不在开源范围；排盘内核完全开放。）
+          （本站为小范围内部试用：排盘对所有人开放，命盘分析与 AI 解读仅限受邀用户登录后使用。）
         </p>
         <BirthForm onSubmit={(info: BirthInfo) => setChart(generateChart(info))} />
       </main>
@@ -72,22 +67,23 @@ export default function ChartPage() {
       </button>
 
       <div
-        className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]"
-        style={{
-          gap: 20, marginTop: 16, alignItems: 'start',
-        }}
+        className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] items-start lg:items-stretch"
+        style={{ gap: 20, marginTop: 16 }}
       >
         <ChartBoard
           chart={chart}
           onPalaceSelect={setSelectedPalace}
           onTimeChange={(view, liunianYear) => setTime({ view, liunianYear })}
         />
-        <InsightPanel
-          chart={chart}
-          selectedPalace={selectedPalace}
-          view={time.view}
-          liunianYear={time.liunianYear}
-        />
+        {/* 桌面端：面板绝对定位填满这一格，高度跟随左侧命盘 */}
+        <div className="relative min-w-0">
+          <InsightPanel
+            chart={chart}
+            selectedPalace={selectedPalace}
+            view={time.view}
+            liunianYear={time.liunianYear}
+          />
+        </div>
       </div>
     </main>
   );

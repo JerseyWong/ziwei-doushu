@@ -42,10 +42,13 @@ const html = renderToStaticMarkup(exports.default());
 assert.equal((html.match(/>本命<\/button>/g) ?? []).length, 1,
   'generated chart must expose exactly one natal/time navigation, owned by ChartBoard');
 const panelClass = html.match(/class="([^"]*card-glass[^"]*)"/g)?.find(x => x.includes('flex-col')) ?? '';
-assert.ok(panelClass.includes('h-[min(44rem,80dvh)]'), 'panel must have a viewport-bounded height');
-assert.ok(panelClass.includes('min-h-0') && panelClass.includes('min-w-0'));
+// 桌面端面板绝对定位填满栅格这一格，高度跟随命盘；手机上随内容变高，对话历史自身限高滚动。
+assert.ok(panelClass.includes('lg:absolute') && panelClass.includes('lg:inset-0'), 'desktop panel must be bounded by the chart row');
+assert.ok(panelClass.includes('lg:min-h-0') && panelClass.includes('min-w-0'));
+assert.match(html, /class="relative min-w-0"/, 'panel must sit in a positioned grid cell');
+assert.match(html, /class="[^"]*max-h-\[65dvh\][^"]*overflow-y-auto/, 'mobile chat history must be viewport-bounded');
 assert.match(html, /class="[^"]*overflow-y-auto[^"]*overscroll-contain[^"]*min-h-0/,
   'history must remain the scrollable flex child');
-assert.equal((html.match(/class="flex-shrink-0 /g) ?? []).length, 2,
-  'topic and input bars must not shrink with the message history');
+assert.equal((html.match(/class="flex-shrink-0 /g) ?? []).length, 1,
+  'input bar must not shrink with the message history');
 console.log('Chart demo has one real time navigation and bounded-panel/scroll-child styles');

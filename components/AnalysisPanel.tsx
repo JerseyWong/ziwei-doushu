@@ -12,8 +12,12 @@ type Result =
   | { kind: 'missing'; reason: string }
   | { kind: 'error' };
 
+/** 当前方面对应的宫位与主星，显示在正文标题旁 */
+export interface TopicHeading { palace: string; stars: string[] }
+
 interface AnalysisPanelProps {
   birthInfo: BirthInfo;
+  heading?: TopicHeading;
   topic: TopicKey;
   onTopicChange: (topic: TopicKey) => void;
   onAskAi: (question: string) => void;
@@ -24,13 +28,12 @@ interface AnalysisPanelProps {
  * 结果按「方面 + 出生信息」缓存；只显示与当前方面、当前出生信息相符的结果，
  * 晚到的旧响应只进缓存，不会盖掉当前标签的内容。
  */
-export default function AnalysisPanel({ birthInfo, topic, onTopicChange, onAskAi }: AnalysisPanelProps) {
+export default function AnalysisPanel({ birthInfo, heading, topic, onTopicChange, onAskAi }: AnalysisPanelProps) {
   const key = `${topic}|${JSON.stringify(birthInfo)}`;
   const [results, setResults] = useState<Record<string, Result>>({});
   const resultsRef = useRef(results);
   resultsRef.current = results;
   const [retryNonce, setRetryNonce] = useState(0);
-  const activeTabRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (resultsRef.current[key]) return;
@@ -55,30 +58,33 @@ export default function AnalysisPanel({ birthInfo, topic, onTopicChange, onAskAi
     // key 已包含 topic 与 birthInfo
   }, [key, retryNonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    activeTabRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  }, [topic]);
-
   const current = results[key];
 
   return (
-    <div className="flex flex-col min-h-0 h-full">
-      <div role="tablist" aria-label="命盘分析方面" className="shrink-0 flex gap-1 overflow-x-auto px-2 pt-2.5 pb-2">
+    <div className="flex flex-col lg:min-h-0 lg:h-full">
+      <div className="shrink-0 px-4 pt-3.5 pb-1 flex items-center gap-1.5 text-[11px] tracking-widest" style={{ color: 'var(--tx-3)' }}>
+        <span style={{ color: 'var(--ac)' }}>✦</span>命盘分析
+        <span className="ml-auto tracking-normal text-[10px]">点命盘上的宫位也能切换</span>
+      </div>
+      <div
+        role="tablist"
+        aria-label="命盘分析方面"
+        className="shrink-0 grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1.5 px-4 pt-2 pb-3"
+      >
         {TOPIC_KEYS.map(k => {
           const active = k === topic;
           return (
             <button
               key={k}
-              ref={active ? activeTabRef : undefined}
               type="button"
               role="tab"
               aria-selected={active}
               onClick={() => onTopicChange(k)}
-              className="shrink-0 px-2.5 py-1.5 text-[10px] font-medium rounded-lg whitespace-nowrap transition-colors duration-150"
+              className="px-1 py-1.5 text-[11px] font-medium rounded-lg whitespace-nowrap transition-colors duration-150 hover:opacity-90"
               style={{
-                background: active ? 'var(--ac-bg)' : 'transparent',
+                background: active ? 'var(--ac-bg)' : 'var(--bg-card)',
                 border: `1px solid ${active ? 'var(--ac-bdr)' : 'var(--bdr)'}`,
-                color: active ? 'var(--ac)' : 'var(--tx-3)',
+                color: active ? 'var(--ac)' : 'var(--tx-2)',
               }}
             >
               {TOPIC_LABEL[k]}
@@ -87,9 +93,18 @@ export default function AnalysisPanel({ birthInfo, topic, onTopicChange, onAskAi
         })}
       </div>
 
-      <div role="tabpanel" aria-label={TOPIC_LABEL[topic]} className="flex-1 overflow-y-auto overscroll-contain px-4 py-2 min-h-0">
+      <div className="shrink-0 mx-4 pt-3 pb-2 flex items-baseline gap-2 flex-wrap" style={{ borderTop: '1px solid var(--bdr)' }}>
+        <h3 className="text-[15px] font-semibold" style={{ color: 'var(--tx-1)' }}>{TOPIC_LABEL[topic]}</h3>
+        {heading && (
+          <span className="text-[11px]" style={{ color: 'var(--tx-3)' }}>
+            {heading.palace.endsWith('宫') ? heading.palace : `${heading.palace}宫`} · {heading.stars.length ? heading.stars.join(' ') : '空宫'}
+          </span>
+        )}
+      </div>
+
+      <div role="tabpanel" aria-label={TOPIC_LABEL[topic]} className="lg:flex-1 lg:overflow-y-auto overscroll-contain px-4 pt-1 pb-3 lg:min-h-0">
         {!current && (
-          <p className="text-[10px] animate-pulse" style={{ color: 'var(--tx-3)' }}>读取中…</p>
+          <p className="text-[12px] animate-pulse" style={{ color: 'var(--tx-3)' }}>读取中…</p>
         )}
         {current?.kind === 'found' && (
           <>
@@ -97,20 +112,20 @@ export default function AnalysisPanel({ birthInfo, topic, onTopicChange, onAskAi
             <button
               type="button"
               onClick={() => onAskAi(`请在【${TOPIC_LABEL[topic]}】这部分解读的基础上，结合我的命盘展开讲讲。`)}
-              className="mt-3 px-3 py-1.5 rounded-lg text-[11px] font-medium"
+              className="mt-4 px-3.5 py-2 rounded-lg text-[12px] font-medium"
               style={{ background: 'var(--ac-bg)', border: '1px solid var(--ac-bdr)', color: 'var(--ac)' }}
             >
-              让 AI 展开讲讲
+              ✦ 让 AI 展开讲讲（计 1 次）
             </button>
           </>
         )}
         {current?.kind === 'missing' && (
-          <p className="text-[11px]" style={{ color: 'var(--tx-2)' }}>
+          <p className="text-[13px]" style={{ color: 'var(--tx-2)' }}>
             {current.reason === 'out_of_range' ? '数据集仅收录 1950–2050 年出生' : '数据集中没有找到这张盘的解读'}
           </p>
         )}
         {current?.kind === 'error' && (
-          <p className="text-[11px]" style={{ color: 'var(--tx-2)' }}>
+          <p className="text-[13px]" style={{ color: 'var(--tx-2)' }}>
             命盘分析读取失败。
             <button
               type="button"
@@ -127,7 +142,7 @@ export default function AnalysisPanel({ birthInfo, topic, onTopicChange, onAskAi
         )}
       </div>
 
-      <div className="shrink-0 px-4 pb-2 pt-1 text-[9px]" style={{ color: 'var(--tx-3)' }}>
+      <div className="shrink-0 px-4 pb-2.5 pt-1.5 text-[10px]" style={{ color: 'var(--tx-3)' }}>
         解读数据：<a href="https://github.com/Renhuai123/ziwei-doushu" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'inherit' }}>紫微斗数开源解读数据集 v5.0</a>
         {' · '}<a href="https://ouranic.cn" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'inherit' }}>Ouranic</a>
         {' · 作者 王多鱼AI · '}<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'inherit' }}>CC BY 4.0</a>

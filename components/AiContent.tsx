@@ -32,14 +32,14 @@ function sectionTitle(raw: string): string {
 export function AiContent({ text, streaming }: { text: string; streaming?: boolean }) {
   const lines = text.split('\n');
   return (
-    <div className="space-y-0.5">
+    <div className="space-y-1">
       {lines.map((raw, i) => {
         const line = raw.trim();
         const sectionMatch = line.match(SECTION) ?? line.match(MD_HEADING);
         if (sectionMatch) {
           return (
-            <div key={i} className="pt-3 pb-0.5 first:pt-0">
-              <span className="text-[11px] font-semibold tracking-wide" style={{ color: 'var(--ac)' }}>
+            <div key={i} className="pt-4 pb-1 first:pt-0">
+              <span className="text-[13px] font-semibold tracking-wide" style={{ color: 'var(--ac)' }}>
                 【{sectionTitle(sectionMatch[1])}】
               </span>
             </div>
@@ -49,14 +49,14 @@ export function AiContent({ text, streaming }: { text: string; streaming?: boole
         if (smallMatch) {
           return (
             <div key={i} className="pt-1">
-              <small className="text-[10px] leading-relaxed" style={{ color: 'var(--tx-3)' }}>{smallMatch[1]}</small>
+              <small className="text-[11px] leading-relaxed" style={{ color: 'var(--tx-3)' }}>{smallMatch[1]}</small>
             </div>
           );
         }
         if (line === '' || MD_RULE.test(line) || MD_TABLE_RULE.test(line)) return <div key={i} className="h-1" />;
         const bullet = line.match(MD_BULLET);
         return (
-          <div key={i} className="text-[11px] leading-relaxed" style={{ color: 'var(--tx-2)' }}>
+          <div key={i} className="text-[13px] leading-[1.85]" style={{ color: 'var(--tx-2)' }}>
             {bullet ? ['· ', ...inline(bullet[1])] : inline(raw)}
           </div>
         );
