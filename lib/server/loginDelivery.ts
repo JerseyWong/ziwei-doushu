@@ -51,6 +51,7 @@ export async function deliverLogin(
     const url = await issueMagicLink(adapter, { email, callbackUrl, secret, siteUrl });
     await deps.sendEmail(email, url);
   } catch (err) {
-    console.error("login email failed", err instanceof Error ? err.message : err);
+    // 只记错误名：邮件服务商的报错消息常含收件邮箱。
+    console.error("login email failed", err instanceof Error ? err.name : typeof err);
   }
 }

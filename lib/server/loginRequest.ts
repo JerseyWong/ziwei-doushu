@@ -66,7 +66,8 @@ export async function requestLogin(
       await deps.send(email, input.callbackUrl);
     } catch (err) {
       // Never let a delivery failure leak whether the address was listed.
-      console.error("login email failed", err instanceof Error ? err.message : err);
+      // 只记错误名：邮件服务商的报错消息常含收件邮箱。
+      console.error("login email failed", err instanceof Error ? err.name : typeof err);
     }
   }
   return "sent_or_ignored";

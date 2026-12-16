@@ -70,7 +70,10 @@ describe("deliverLogin", () => {
 
   test("email failure is caught", async () => {
     await db.insert(allowlist).values({ email: "a@x.com" });
-    const sendEmail = vi.fn().mockRejectedValue(new Error("boom"));
+    const sendEmail = vi.fn().mockRejectedValue(new Error("Invalid `to` field: a@x.com"));
     await expect(deliverLogin({ db, adapter, env, sendEmail }, "a@x.com", "/chart")).resolves.toBeUndefined();
+    // 日志只记错误名，不带可能含收件邮箱的错误消息
+    expect(console.error).toHaveBeenCalledWith("login email failed", "Error");
+    expect(JSON.stringify((console.error as any).mock.calls)).not.toContain("a@x.com");
   });
 });

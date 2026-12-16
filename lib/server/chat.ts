@@ -17,8 +17,6 @@ export const MAX_MESSAGE_CHARS = 4000;
 /** 路由 `maxDuration` 为 300 秒；模型调用提前 15 秒中止，保证退还与解锁在函数寿命内完成。 */
 export const CHAT_TIMEOUT_MS = 285_000;
 
-const ERROR_MESSAGE_MAX = 200;
-
 export type ChatDeps = {
   provider: AiProvider;
   /** 整个请求共用一个时刻：加锁、预扣、退还都用它（跨北京时间 0 点也退到同一天）。 */
@@ -61,8 +59,11 @@ function sseOnce(text: string): ReadableStream<Uint8Array> {
   });
 }
 
-/** 上游报错可能回显提示词：凡是用户写的内容和材料，一律替换成 [redacted]。 */
-function errorFields(e: unknown, secrets: string[], timedOut: boolean, aborted: boolean) {
+/**
+ * 失败时只记错误类别、错误名和上游 HTTP 状态码。不记错误消息：上游报错可能回显提示词片段，
+ * 无法可靠脱敏。
+ */
+function errorFields(e: unknown, timedOut: boolean, aborted: boolean) {
   const errorClass = timedOut
     ? "timeout"
     : e instanceof AiIncompleteError
@@ -72,9 +73,9 @@ function errorFields(e: unknown, secrets: string[], timedOut: boolean, aborted: 
         : aborted
           ? "aborted"
           : "other";
-  let message = e instanceof Error ? e.message : e === undefined ? "" : String(e);
-  for (const s of secrets) if (s.trim()) message = message.split(s).join("[redacted]");
-  return { errorClass, errorMessage: message.slice(0, ERROR_MESSAGE_MAX) };
+  const errorName = e instanceof Error ? e.name : e === undefined ? null : typeof e;
+  const status = (e as { status?: unknown } | null)?.status;
+  return { errorClass, errorName, ...(typeof status === "number" ? { status } : {}) };
 }
 
 /** provider 用 0 表示拿不到用量；日志里记 null。 */
@@ -107,7 +108,6 @@ export async function runChat(db: Db, deps: ChatDeps, input: ChatInput): Promise
   }
 
   const messages: Msg[] = [{ role: "user", content: `【命盘材料】\n${input.material}` }, ...recent];
-  const secrets = [...recent.map((m) => m.content), input.material];
 
   // 请求中止与客户端取消都中止这里；也交给 provider。
   const ac = new AbortController();
@@ -197,7 +197,7 @@ export async function runChat(db: Db, deps: ChatDeps, input: ChatInput): Promise
         evt: "ai_call",
         route: input.route,
         ok,
-        ...(ok ? {} : errorFields(error, secrets, timedOut, ac.signal.aborted)),
+        ...(ok ? {} : errorFields(error, timedOut, ac.signal.aborted)),
         ms: Date.now() - started,
         promptTokens: tokens(usage.promptTokens),
         outputTokens: tokens(usage.outputTokens),

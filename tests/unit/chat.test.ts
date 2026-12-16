@@ -198,7 +198,7 @@ describe("runChat", () => {
     expect(calls[0].maxOutputTokens).toBe(4096);
   });
 
-  test("日志：有一行 ai_call，不含提问原文与出生年份；报错信息里的提问被替换", async () => {
+  test("日志：有一行 ai_call，不含提问原文与出生年份；失败只记错误类别、错误名与状态码，不记错误消息", async () => {
     const lines: string[] = [];
     vi.spyOn(console, "info").mockImplementation((s: unknown) => void lines.push(String(s)));
     const question = "我1990年出生，想问换工作的事";
@@ -207,7 +207,7 @@ describe("runChat", () => {
         return {
           async *[Symbol.asyncIterator]() {
             yield { text: "回" };
-            throw new Error(`upstream rejected: ${question}`);
+            throw Object.assign(new Error(`upstream rejected: ${question}`), { status: 503 });
           },
           usage: () => ({ promptTokens: 0, outputTokens: 0 }),
         };
@@ -230,7 +230,8 @@ describe("runChat", () => {
       outputTokens: null,
       groundingWarning: false,
     });
-    expect(calls[0].errorMessage).toContain("[redacted]");
+    expect(calls[0]).toMatchObject({ errorName: "Error", status: 503 });
+    expect(calls[0]).not.toHaveProperty("errorMessage");
     expect(calls[1]).toMatchObject({ ok: true, promptTokens: 1200, outputTokens: 800, groundingWarning: false });
     expect(calls[1]).not.toHaveProperty("errorClass");
     expect(typeof calls[1].ms).toBe("number");
