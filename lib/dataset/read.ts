@@ -7,8 +7,18 @@ export type DatasetQuery = (sql: string, params: unknown[]) => Promise<{ rows: a
 
 let pool: Pool | null = null;
 
+/**
+ * 数据集库查询函数；连接池在首次调用时建立。缺 DATASET_DATABASE_URL 时直接报错，
+ * 不让 pg 静默回退到 PG* 环境变量或本机。
+ */
 export function getDatasetQuery(): DatasetQuery {
-  pool ??= new Pool({ connectionString: process.env.DATASET_DATABASE_URL, max: 3 });
+  if (!pool) {
+    const url = process.env.DATASET_DATABASE_URL;
+    if (!url) throw new Error("DATASET_DATABASE_URL is not set");
+    pool = new Pool({ connectionString: url, max: 3 });
+    // 数据集库同样是会自动挂起的 Neon 项目：空闲连接被断时池会发 'error'，没有监听会让整个进程崩溃。
+    pool.on("error", (e) => console.error("dataset pool error", e.message));
+  }
   const p = pool;
   return (sql, params) => p.query(sql, params as any[]);
 }

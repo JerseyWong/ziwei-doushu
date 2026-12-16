@@ -150,6 +150,19 @@ describe("POST /api/interpret", () => {
     expect(calls[0].messages.at(-1)).toEqual({ role: "user", content: "我的事业如何" });
   });
 
+  test("数据集库不可用（如缺连接串）时降级：仍回答，材料改附原话", async () => {
+    await login();
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const d = deps({ getQuery: () => { throw new Error("DATASET_DATABASE_URL is not set"); } });
+    const res = await interpret({ ...valid, topic: "career" }, d);
+    expect(res.status).toBe(200);
+    expect((await res.text()).endsWith("data: [DONE]\n\n")).toBe(true);
+    const material = calls[0].messages[0].content;
+    expect(material).not.toContain("【数据集解读");
+    expect(info.mock.calls.some((c) => String(c[0]).includes('"evt":"dataset_error"'))).toBe(true);
+    info.mockRestore();
+  });
+
   test("额度用完 429 user_limit；全站用完 429 global_limit", async () => {
     await login(0);
     const r1 = await interpret(valid);
