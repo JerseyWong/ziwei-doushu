@@ -74,6 +74,8 @@ export type UsageRow = {
   email: string;
   status: "active" | "disabled";
   dailyLimit: number | null;
+  /** 今天（北京时间）已用次数。 */
+  today: number;
   last7Days: number;
   signedIn: boolean;
 };
@@ -82,7 +84,10 @@ function addDays(now: Date, n: number): Date {
   return new Date(now.getTime() + n * 86_400_000);
 }
 
-/** Users plus allowlisted emails that have not signed in; last7Days covers the last 7 Beijing days incl. today. */
+/**
+ * Users plus allowlisted emails that have not signed in; `today` is today's Beijing-day usage,
+ * last7Days covers the last 7 Beijing days incl. today.
+ */
 export async function usageSummary(db: Db, now: Date): Promise<{ users: UsageRow[]; todayGlobal: number }> {
   const today = shanghaiDay(now);
   const from = shanghaiDay(addDays(now, -6));
@@ -91,26 +96,31 @@ export async function usageSummary(db: Db, now: Date): Promise<{ users: UsageRow
       .select({ id: users.id, email: users.email, status: users.status, dailyLimit: users.dailyLimit })
       .from(users),
     db
-      .select({ userId: dailyUsage.userId, total: sql<number>`sum(${dailyUsage.count})::int` })
+      .select({
+        userId: dailyUsage.userId,
+        total: sql<number>`sum(${dailyUsage.count})::int`,
+        today: sql<number>`sum(case when ${dailyUsage.day} = ${today} then ${dailyUsage.count} else 0 end)::int`,
+      })
       .from(dailyUsage)
       .where(and(gte(dailyUsage.day, from), lte(dailyUsage.day, today)))
       .groupBy(dailyUsage.userId),
     db.select({ email: allowlist.email }).from(allowlist),
     db.select({ count: globalUsage.count }).from(globalUsage).where(eq(globalUsage.day, today)),
   ]);
-  const totals = new Map(usageRows.map((r) => [r.userId, Number(r.total)]));
+  const totals = new Map(usageRows.map((r) => [r.userId, { total: Number(r.total), today: Number(r.today) }]));
   const rows: UsageRow[] = userRows.map((u) => ({
     userId: u.id,
     email: normalizeEmail(u.email ?? ""),
     status: u.status,
     dailyLimit: u.dailyLimit,
-    last7Days: totals.get(u.id) ?? 0,
+    today: totals.get(u.id)?.today ?? 0,
+    last7Days: totals.get(u.id)?.total ?? 0,
     signedIn: true,
   }));
   const known = new Set(rows.map((r) => r.email));
   for (const a of allowRows) {
     if (!known.has(a.email)) {
-      rows.push({ userId: null, email: a.email, status: "active", dailyLimit: null, last7Days: 0, signedIn: false });
+      rows.push({ userId: null, email: a.email, status: "active", dailyLimit: null, today: 0, last7Days: 0, signedIn: false });
     }
   }
   rows.sort((a, b) => a.email.localeCompare(b.email));

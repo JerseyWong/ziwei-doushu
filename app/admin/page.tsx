@@ -95,6 +95,7 @@ export default async function AdminPage({
               <th scope="col" style={cell}>邮箱</th>
               <th scope="col" style={cell}>状态</th>
               <th scope="col" style={cell}>每日次数（默认 {defaultLimit}）</th>
+              <th scope="col" style={cell}>今日已用 / 上限</th>
               <th scope="col" style={cell}>近 7 天用量</th>
               <th scope="col" style={cell}>操作</th>
             </tr>
@@ -128,6 +129,9 @@ export default async function AdminPage({
                     ) : (
                       "–"
                     )}
+                  </td>
+                  <td style={cell} data-testid={`today-${u.email}`}>
+                    {u.today} / {u.dailyLimit ?? defaultLimit}
                   </td>
                   <td style={cell}>{u.last7Days}</td>
                   <td style={cell}>

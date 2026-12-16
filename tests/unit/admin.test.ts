@@ -135,8 +135,19 @@ describe("usageSummary", () => {
     const s = await usageSummary(db, NOW);
     expect(s.todayGlobal).toBe(7);
     const by = Object.fromEntries(s.users.map((u) => [u.email, u]));
-    expect(by["u1@x.com"]).toMatchObject({ status: "active", dailyLimit: 5, last7Days: 5, signedIn: true });
-    expect(by["u2@x.com"]).toMatchObject({ status: "disabled", dailyLimit: null, last7Days: 1 });
+    expect(by["u1@x.com"]).toMatchObject({ status: "active", dailyLimit: 5, today: 2, last7Days: 5, signedIn: true });
+    expect(by["u2@x.com"]).toMatchObject({ status: "disabled", dailyLimit: null, today: 0, last7Days: 1 });
+  });
+
+  test("今日已用按北京时间日期计", async () => {
+    await db.insert(users).values({ id: "u1", email: "u1@x.com" });
+    await db.insert(dailyUsage).values([
+      { userId: "u1", day: "2026-12-10", count: 4 },
+      { userId: "u1", day: "2026-12-11", count: 1 },
+    ]);
+    // UTC 12-10 15:59 = 北京 12-10 23:59；UTC 12-10 16:00 = 北京 12-11 00:00
+    expect((await usageSummary(db, new Date("2026-12-10T15:59:00Z"))).users[0]).toMatchObject({ today: 4 });
+    expect((await usageSummary(db, new Date("2026-12-10T16:00:00Z"))).users[0]).toMatchObject({ today: 1, last7Days: 5 });
   });
 
   test("includes allowlisted emails that have not signed in", async () => {
@@ -144,7 +155,7 @@ describe("usageSummary", () => {
     await db.insert(allowlist).values([{ email: "u1@x.com" }, { email: "new@x.com" }]);
     const s = await usageSummary(db, NOW);
     expect(s.users.map((u) => u.email)).toEqual(["new@x.com", "u1@x.com"]);
-    expect(s.users[0]).toMatchObject({ signedIn: false, userId: null, last7Days: 0, dailyLimit: null });
+    expect(s.users[0]).toMatchObject({ signedIn: false, userId: null, today: 0, last7Days: 0, dailyLimit: null });
     expect(s.todayGlobal).toBe(0);
   });
 });

@@ -31,6 +31,8 @@ test("管理员可添加白名单邮箱", async ({ page, context }) => {
   await expect(page.getByTestId("admin-notice")).toContainText("not-an-email");
   await expect(page.getByTestId(`row-${a}`)).toContainText("待首次登录");
   await expect(page.getByTestId(`row-${b}`)).toContainText("待首次登录");
+  await expect(page.getByRole("columnheader", { name: "今日已用 / 上限" })).toBeVisible();
+  await expect(page.getByTestId(`today-${a}`)).toHaveText("0 / 20");
   const { rows } = await db().query(`SELECT email FROM allowlist WHERE email = ANY($1) ORDER BY email`, [[a, b]]);
   expect(rows.map((r) => r.email).sort()).toEqual([a, b].sort());
 });
