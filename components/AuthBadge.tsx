@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { signOutAction } from "@/app/actions";
+import { loginHref } from "@/lib/client/loginHref";
 import { QUOTA_REFRESH_EVENT } from "@/lib/client/useAuthState";
 
 export { QUOTA_REFRESH_EVENT, refreshQuota } from "@/lib/client/useAuthState";
@@ -11,9 +13,13 @@ type Quota = { loggedIn: false } | { loggedIn: true; remaining: number; limit: n
 
 const linkStyle: React.CSSProperties = { color: "var(--tx-2)", textDecoration: "none" };
 
-/** 页头右上角：未登录显示「登录」；登录后显示今日剩余次数、退出，管理员另有「管理」。 */
+/** 页头右上角：未登录显示「登录」（带当前路径作 callbackUrl）；登录后显示今日剩余次数、退出，管理员另有「管理」。 */
 export function AuthBadge() {
   const [quota, setQuota] = useState<Quota | null>(null);
+  const pathname = usePathname();
+  // 查询串只在浏览器里读（避免 useSearchParams 让整页退出静态渲染）；路径变化时更新。
+  const [search, setSearch] = useState("");
+  useEffect(() => setSearch(window.location.search), [pathname]);
 
   useEffect(() => {
     let alive = true;
@@ -69,7 +75,7 @@ export function AuthBadge() {
           </form>
         </>
       ) : (
-        <Link href="/login" style={{ ...linkStyle, color: "var(--ac)" }}>
+        <Link href={loginHref(`${pathname ?? ""}${search}`)} style={{ ...linkStyle, color: "var(--ac)" }}>
           登录
         </Link>
       )}

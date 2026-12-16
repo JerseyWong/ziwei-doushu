@@ -13,6 +13,7 @@ test("未登录排盘显示命盘与「登录后查看」", async ({ page }) => 
   await expect(analysis(page).getByText("登录后查看")).toBeVisible();
   await expect(page.getByRole("region", { name: "AI 对话" }).getByText("登录后查看")).toBeVisible();
   await expect(badge(page).getByRole("link", { name: "登录" })).toBeVisible();
+  await expect(badge(page).getByRole("link", { name: "登录" })).toHaveAttribute("href", "/login?callbackUrl=%2Fchart");
 });
 
 test("登录后恢复同一张盘：命盘分析不计次，AI 对话每条计 1 次，范围外有提示", async ({ page }) => {
