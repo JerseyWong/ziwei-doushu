@@ -1,6 +1,11 @@
+import { connection } from 'next/server';
+import { contactEmail } from '@/lib/server/contact';
+
 export const metadata = { title: '服务条款 · 紫微命盘', description: '紫微命盘服务条款与用户协议' };
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  await connection();
+  const email = contactEmail();
   return (
     <>
       <header style={{ position: 'sticky', top: 0, zIndex: 50, background: 'var(--bg-0)', borderBottom: '1px solid var(--bdr)', padding: '14px 24px', display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -48,7 +53,7 @@ export default function TermsPage() {
       <p>本条款适用中华人民共和国法律。</p>
 
       <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>8. 联系方式</h2>
-      <p>如有疑问，请通过站长公布的邮箱联系。</p>
+      <p>如有疑问，请发邮件联系站长{email ? <>：<a href={`mailto:${email}`} style={{ color: 'var(--ac)' }}>{email}</a></> : '。'}</p>
         <p style={{ marginTop: 48, fontSize: 12, color: 'var(--tx-3)' }}>
           <a href="/privacy" style={{ color: 'var(--ac)' }}>隐私政策</a> · <a href="/" style={{ color: 'var(--ac)' }}>返回首页</a>
         </p>

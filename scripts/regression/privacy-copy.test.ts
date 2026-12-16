@@ -58,3 +58,9 @@ for (const k of ['DATABASE_URL', 'DATASET_DATABASE_URL', 'AUTH_SECRET', 'AUTH_RE
 assert.ok(/`SITE_URL`[^\n]*https:\/\/ziwei\.jerseywang\.tech/.test(readme), 'README 部署一节应写明 SITE_URL 线上取值');
 
 console.log('privacy-copy: ok');
+
+// 联系邮箱取自 ADMIN_EMAILS，不写死、不留占位
+for (const [name, src] of [['隐私页', privacy], ['条款页', terms]] as const) {
+  assert.ok(src.includes('contactEmail()') && src.includes('mailto:'), `${name}应显示站长联系邮箱`);
+  assert.ok(!src.includes('站长公布的邮箱'), `${name}不应留「站长公布的邮箱」占位`);
+}

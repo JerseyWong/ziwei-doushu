@@ -1,6 +1,11 @@
+import { connection } from 'next/server';
+import { contactEmail } from '@/lib/server/contact';
+
 export const metadata = { title: '隐私政策 · 紫微命盘', description: '紫微命盘隐私政策' };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  await connection();
+  const email = contactEmail();
   return (
     <>
       <header style={{ position: 'sticky', top: 0, zIndex: 50, background: 'var(--bg-0)', borderBottom: '1px solid var(--bdr)', padding: '14px 24px', display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -55,7 +60,7 @@ export default function PrivacyPage() {
 
       <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>8. 你的权利</h2>
       <ul style={{ paddingLeft: 24 }}>
-        <li><strong>删除</strong>：可联系站长删除你的邮箱、账号与用量记录</li>
+        <li><strong>删除</strong>：可发邮件联系站长{email ? <>（<a href={`mailto:${email}`} style={{ color: 'var(--ac)' }}>{email}</a>）</> : ''}删除你的邮箱、账号与用量记录</li>
         <li><strong>清除本地数据</strong>：在浏览器里清除本站数据，即可删除暂存的出生信息、排盘设置和主题偏好</li>
       </ul>
 
