@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import BirthForm from '@/components/BirthForm';
+import { ZodiacRing } from '@/components/ZiweiDecor';
 import ChartBoard from '@/components/ChartBoard';
 import InsightPanel from '@/components/InsightPanel';
 import { takePendingBirth } from '@/lib/client/pendingBirth';
@@ -39,16 +40,28 @@ export default function ChartPage() {
   // ── 未起盘：展示出生信息表单 ──
   if (!chart) {
     return (
-      <main style={{ maxWidth: 720, margin: '0 auto', padding: '48px 20px' }}>
+      // 外层裁掉底图超出视口的部分，避免出现横向滚动条
+      <div style={{ overflowX: 'clip' }}>
+      <main style={{ maxWidth: 720, margin: '0 auto', padding: '48px 20px', position: 'relative' }}>
+        {/* 十二地支星盘底图：纯装饰，压在标题右侧、卡片后方 */}
+        <div aria-hidden="true" className="hidden sm:block" style={{ position: 'absolute', top: -70, right: -230, zIndex: 0, opacity: 0.16, pointerEvents: 'none' }}>
+          <ZodiacRing size={560} />
+        </div>
+        <div aria-hidden="true" className="hidden sm:block" style={{ position: 'absolute', bottom: 40, left: -260, zIndex: 0, opacity: 0.1, pointerEvents: 'none' }}>
+          <ZodiacRing size={420} />
+        </div>
         <RestorePendingChart onRestore={setChart} />
-        <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>紫微斗数排盘</h1>
-        <p style={{ color: '#888', marginBottom: 32, fontSize: 14, lineHeight: 1.7 }}>
+        <h1 style={{ position: 'relative', fontSize: 28, fontWeight: 700, marginBottom: 8 }}>紫微斗数排盘</h1>
+        <p style={{ position: 'relative', color: 'var(--tx-3)', marginBottom: 32, fontSize: 14, lineHeight: 1.7 }}>
           输入出生年月日时，即时生成命盘。
           <br />
           （本站为小范围内部试用：排盘对所有人开放，命盘分析与 AI 解读仅限受邀用户登录后使用。）
         </p>
-        <BirthForm onSubmit={(info: BirthInfo) => setChart(generateChart(info))} />
+        <div style={{ position: 'relative' }}>
+          <BirthForm onSubmit={(info: BirthInfo) => setChart(generateChart(info))} />
+        </div>
       </main>
+      </div>
     );
   }
 

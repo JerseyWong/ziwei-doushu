@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { AiContent } from './AiContent';
+import { TopicIcon } from './ZiweiDecor';
 import { refreshQuota } from '@/lib/client/useAuthState';
 import { TOPIC_LABEL, type TopicKey } from '@/lib/ziwei/db-analysis';
 import type { BirthInfo } from '@/lib/ziwei/types';
@@ -69,7 +70,7 @@ export default function AnalysisPanel({ birthInfo, heading, topic, onTopicChange
       <div
         role="tablist"
         aria-label="命盘分析方面"
-        className="shrink-0 grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1.5 px-4 pt-2 pb-3"
+        className="shrink-0 grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-1.5 px-4 pt-2 pb-3"
       >
         {TOPIC_KEYS.map(k => {
           const active = k === topic;
@@ -80,13 +81,14 @@ export default function AnalysisPanel({ birthInfo, heading, topic, onTopicChange
               role="tab"
               aria-selected={active}
               onClick={() => onTopicChange(k)}
-              className="px-1 py-1.5 text-[11px] font-medium rounded-lg whitespace-nowrap transition-colors duration-150 hover:opacity-90"
+              className="inline-flex items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-medium rounded-lg whitespace-nowrap transition-colors duration-150 hover:opacity-90"
               style={{
                 background: active ? 'var(--ac-bg)' : 'var(--bg-card)',
                 border: `1px solid ${active ? 'var(--ac-bdr)' : 'var(--bdr)'}`,
                 color: active ? 'var(--ac)' : 'var(--tx-2)',
               }}
             >
+              <TopicIcon topic={k} size={12} />
               {TOPIC_LABEL[k]}
             </button>
           );

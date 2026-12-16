@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import AnalysisPanel, { type TopicHeading } from './AnalysisPanel';
 import AiChat, { type PendingQuestion } from './AiChat';
+import { DipperMark } from './ZiweiDecor';
 import { CHART_LOGIN_URL, savePendingChart, useAuthState } from '@/lib/client/useAuthState';
 import { TOPIC_LABEL, TOPIC_PALACE_NAME, type TopicKey } from '@/lib/ziwei/db-analysis';
 import type { ZiweiChart, Palace } from '@/lib/ziwei/types';
@@ -65,13 +66,15 @@ export default function InsightPanel({ chart, selectedPalace, view = 'mingpan', 
   const year = liunianYear ?? new Date().getFullYear();
 
   return (
-    <div className="flex flex-col min-w-0 rounded-xl overflow-hidden card-glass lg:absolute lg:inset-0 lg:min-h-0">
+    <div className="relative flex flex-col min-w-0 rounded-xl overflow-hidden card-glass lg:absolute lg:inset-0 lg:min-h-0">
       <section
         aria-label="命盘分析"
         // 桌面端面板与命盘等高：对话未开始时分析区占满，开始后上下约各一半。手机上随内容自然变高、整页滚动。
-        className={`${chatActive ? 'lg:basis-[48%] lg:shrink-0' : 'lg:flex-1'} flex flex-col lg:min-h-0`}
+        className={`${chatActive ? 'lg:basis-[48%] lg:shrink-0' : 'lg:flex-1'} relative flex flex-col lg:min-h-0`}
         style={{ borderBottom: '1px solid var(--bdr)' }}
       >
+        {/* 北斗七星水印：放在分析区右下角、署名上方，纯装饰 */}
+        <DipperMark size={150} style={{ position: 'absolute', right: 16, bottom: 34, opacity: 0.16 }} />
         {auth.status === 'user' && (
           <AnalysisPanel
             birthInfo={chart.birthInfo}
