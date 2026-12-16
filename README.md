@@ -732,13 +732,14 @@ npm test            # 排盘引擎回归（768 盘 × 紫微铁律、夏令时�
 
 ## 部署（AI 解读版）
 
-本分支（`feat/ai-interpret`）增加了邮箱登录（Auth.js 魔法链接，白名单）、命盘分析（来自独立的数据集库）、Gemini 流式 AI 对话和每日用量控制。服务器只存邮箱、用量次数和登录记录；对话记录只在浏览器里，出生信息只在请求时使用、不保存。环境变量全表见 [`.env.example`](./.env.example)，下面的值都是占位，**不要把真实密钥或连接串写进任何文件**。按顺序做：
+本分支（`feat/ai-interpret`）增加了邮箱登录（Auth.js 魔法链接，白名单）、命盘分析（来自独立的数据集库）、Gemini 流式 AI 对话和每日用量控制。服务器只存账号与登录会话、用量次数和登录记录（详见站内隐私页）；对话记录只在当前页面里，刷新即清空，出生信息只在请求时使用、不保存。环境变量全表见 [`.env.example`](./.env.example)，下面的值都是占位，**不要把真实密钥或连接串写进任何文件**。按顺序做：
 
 1. **建两个 Neon 项目**：「紫微应用」（应用库）和「紫微数据集」（数据集库），各取一条带 pooler 的连接串。
 2. **执行应用库迁移 SQL**：迁移文件在 `drizzle/`。运行 `npm run db:sql` 把全部迁移按顺序打印成一份 SQL，粘贴到应用库的 Neon SQL Editor 执行。
 3. **导入数据集**：运行数据集导入脚本（需先关掉 TUN / 代理），步骤、耗时与核对见 [`scripts/dataset/README.md`](./scripts/dataset/README.md)。数据集库的建表 SQL 是 `db/dataset-schema.sql`。
 4. **建只读角色**：在数据集库建一个只读角色，其连接串作为 `DATASET_DATABASE_URL`（语句见 `scripts/dataset/README.md` 第 4 节）。
-5. **在 Vercel 填环境变量**：`DATABASE_URL`、`DATASET_DATABASE_URL`、`AUTH_SECRET`、`AUTH_RESEND_KEY`、`EMAIL_FROM`、`GEMINI_API_KEY`、`ADMIN_EMAILS`、`CRON_SECRET`、`NEXT_PUBLIC_SITE_URL`；`AI_MODEL`（默认 `gemini-3.8-flash`）、`AI_MAX_OUTPUT_TOKENS`（`4096`）、`AI_THINKING_BUDGET`（`1024`）、`DAILY_MESSAGE_LIMIT`（`20`）、`GLOBAL_DAILY_LIMIT`（`500`）可不填，用默认值。每日换日按北京时间。可选的 `NEXT_PUBLIC_BING_VERIFICATION` 不再有默认值，不填就不输出验证标签。
+5. **在 Vercel 填环境变量**：`DATABASE_URL`、`DATASET_DATABASE_URL`、`AUTH_SECRET`、`AUTH_RESEND_KEY`、`EMAIL_FROM`、`GEMINI_API_KEY`、`ADMIN_EMAILS`、`CRON_SECRET`、`NEXT_PUBLIC_SITE_URL`、`SITE_URL`；`AI_MODEL`（默认 `gemini-3.8-flash`）、`AI_MAX_OUTPUT_TOKENS`（`4096`）、`AI_THINKING_BUDGET`（`1024`）、`DAILY_MESSAGE_LIMIT`（`20`）、`GLOBAL_DAILY_LIMIT`（`500`）可不填，用默认值。每日换日按北京时间。可选的 `NEXT_PUBLIC_BING_VERIFICATION` 不再有默认值，不填就不输出验证标签。
+   - `SITE_URL`：登录邮件里登录链接的基址取它，线上填 `https://ziwei.jerseywang.tech`（不带结尾斜杠）。不填时生产环境退回 Vercel 的生产域名，预览部署会用该次部署的专属地址。
 6. **重新部署**：`vercel.json` 已设函数区域 `sin1`，并有每日定时任务 `/api/cron/purge`。发版前先跑 `npm test`、`npm run test:unit`、`npm run test:cross`、`npm run typecheck`。
 7. **在管理页添加试用者**：用 `ADMIN_EMAILS` 里的邮箱登录，在管理页把试用者邮箱加入白名单。
 

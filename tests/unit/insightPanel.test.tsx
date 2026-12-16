@@ -77,9 +77,12 @@ describe("InsightPanel 命盘分析 + AI 对话", () => {
     expect(urls("/api/interpret")).toHaveLength(0);
     expect(screen.getByRole("tab", { name: "命格总览" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getAllByRole("tab")).toHaveLength(13);
-    const credit = screen.getByRole("link", { name: /Ouranic/ });
-    expect(credit.textContent).toBe("解读数据来自 Ouranic 开源数据集（CC BY 4.0）");
-    expect(credit.getAttribute("href")).toBe("https://ouranic.cn");
+    // 数据集署名（DATASET-LICENSE）：名称版本、来源、作者、许可链接
+    const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+    expect(href("紫微斗数开源解读数据集 v5.0")).toBe("https://github.com/Renhuai123/ziwei-doushu");
+    expect(href("Ouranic")).toBe("https://ouranic.cn");
+    expect(href("CC BY 4.0")).toBe("https://creativecommons.org/licenses/by/4.0/");
+    expect(screen.getByText(/作者 王多鱼AI/)).toBeTruthy();
   });
 
   test("选中夫妻宫后请求 love，标签「感情婚姻」高亮", async () => {

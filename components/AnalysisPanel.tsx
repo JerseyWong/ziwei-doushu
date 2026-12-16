@@ -128,9 +128,9 @@ export default function AnalysisPanel({ birthInfo, topic, onTopicChange, onAskAi
       </div>
 
       <div className="shrink-0 px-4 pb-2 pt-1 text-[9px]" style={{ color: 'var(--tx-3)' }}>
-        <a href="https://ouranic.cn" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>
-          解读数据来自 Ouranic 开源数据集（CC BY 4.0）
-        </a>
+        解读数据：<a href="https://github.com/Renhuai123/ziwei-doushu" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'inherit' }}>紫微斗数开源解读数据集 v5.0</a>
+        {' · '}<a href="https://ouranic.cn" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'inherit' }}>Ouranic</a>
+        {' · 作者 王多鱼AI · '}<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'inherit' }}>CC BY 4.0</a>
       </div>
     </div>
   );
