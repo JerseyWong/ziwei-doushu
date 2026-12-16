@@ -13,55 +13,55 @@ export default function PrivacyPage() {
       </header>
       <main style={{ maxWidth: 800, margin: '0 auto', padding: '60px 24px 80px', color: 'var(--tx-1)', lineHeight: 1.8 }}>
         <h1 style={{ fontSize: 28, fontWeight: 600, marginBottom: 8 }}>隐私政策</h1>
-        <p style={{ fontSize: 12, color: 'var(--tx-3)', marginBottom: 32 }}>最后更新：2026年4月</p>
+        <p style={{ fontSize: 12, color: 'var(--tx-3)', marginBottom: 32 }}>最后更新：2026年12月</p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>1. 我们收集的信息</h2>
-      <p>为提供紫微命盘排盘与解读服务，我们可能收集以下信息：</p>
+      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>1. 我们保存什么</h2>
+      <p>本站用<strong>邮箱</strong>登录（邮箱里的一次性登录链接，没有密码，也无需提供其他账号信息）。服务器上只保存三类信息：</p>
       <ul style={{ paddingLeft: 24 }}>
-        <li><strong>命盘必要信息</strong>：姓名（选填）、出生公历年月日、出生时辰、性别、出生地经度</li>
-        <li><strong>账号信息（注册后）</strong>：手机号（用于短信验证与会员服务）</li>
-        <li><strong>交互信息</strong>：你在站内的点击、浏览、命盘历史记录</li>
-        <li><strong>反馈信息</strong>：你对解读内容的"准 / 不准"打分与文字反馈</li>
-        <li><strong>支付信息</strong>：购买会员或单项服务时通过第三方支付（支付宝 / 微信支付）处理，本平台不存储完整卡号或密码</li>
+        <li><strong>邮箱</strong>：用于登录和白名单核对</li>
+        <li><strong>用量次数</strong>：你每天用了几次 AI 对话，以及全站当天的总次数</li>
+        <li><strong>登录记录</strong>：登录请求的邮箱、IP 地址与时间，用于防刷，定期清理</li>
       </ul>
+      <p>此外，调用是否成功、错误类别、耗时和用掉的 token 数会被记录用于运维；<strong>不记录你的提问内容、AI 回答内容和出生信息</strong>。</p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>2. 我们如何使用信息</h2>
-      <ul style={{ paddingLeft: 24 }}>
-        <li>命盘信息仅用于本次解读与你账号下的历史命盘记录</li>
-        <li>手机号用于注册、登录、订单通知</li>
-        <li>反馈信息用于持续改进命理内容质量（脱敏后聚合分析）</li>
-        <li>聚合数据可能用于行业研究与平台优化</li>
-      </ul>
+      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>2. 出生信息</h2>
+      <p>出生信息只在你发起命盘分析或 AI 对话的那一次请求里使用，用完即丢，<strong>服务器不保存</strong>。为方便使用，它可能暂存在你自己的浏览器里（例如点登录前先暂存，登录回来后恢复命盘，恢复后即删除），不会上传到服务器长期保留。</p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>3. 信息共享与第三方</h2>
+      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>3. 对话记录</h2>
+      <p>你与 AI 的对话记录只存在你自己的浏览器里，服务器上没有副本，所以换设备、换浏览器或清除浏览器数据后就看不到了。</p>
+
+      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>4. 命盘分析的数据来源</h2>
+      <p>命盘分析的文字来自 <a href="https://ouranic.cn" style={{ color: 'var(--ac)' }}>Ouranic</a> 开源数据集（许可：CC BY 4.0，需署名 Ouranic）。引用的倪海厦老师《天纪》原话按 CC BY-NC-SA 4.0 许可使用。</p>
+
+      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>5. AI 解读</h2>
+      <p>AI 对话由 Google Gemini 模型生成。为生成回答，你的提问、对话上下文以及由出生信息起出的盘面材料会在该次请求中发送给模型服务方，用于生成当次回答。AI 的解读可能出错，<strong>仅供参考</strong>，不构成医疗、投资、法律、心理咨询或重大人生决策建议。</p>
+
+      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>6. 第三方服务</h2>
       <p>除以下情形外，我们不会向第三方共享你的个人信息：</p>
       <ul style={{ paddingLeft: 24 }}>
-        <li>支付服务商（支付宝 / 微信支付）：处理订单结算</li>
-        <li>短信服务商（如阿里云短信）：发送验证码</li>
-        <li>云服务商（如 Vercel / Cloudflare / 阿里云）：技术承载</li>
-        <li>AI 解读服务（如 Anthropic Claude）：处理你的"自由追问"对话（已做匿名化）</li>
+        <li>邮件服务商：发送登录链接</li>
+        <li>云服务与数据库服务商（Vercel、Neon）：技术承载，存放邮箱和用量次数</li>
+        <li>Google Gemini：生成 AI 回答（见第 5 条）</li>
         <li>司法机关或政府部门基于法律法规的合法要求</li>
       </ul>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>4. 信息安全</h2>
-      <p>我们采取业界常见的技术与管理手段保护你的信息（HTTPS 传输加密、数据库加密存储、访问权限控制等）。但请注意，互联网传输无法保证 100% 安全。</p>
+      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>7. 用量限制</h2>
+      <p>为控制成本，每位用户每天最多 20 次 AI 对话，全站每天最多 500 次，均按北京时间 0 点重置。命盘分析本身不占用次数。</p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>5. 你的权利</h2>
+      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>8. 你的权利</h2>
       <ul style={{ paddingLeft: 24 }}>
-        <li><strong>查询</strong>：可通过账号中心查看你的所有历史命盘与订单</li>
-        <li><strong>删除</strong>：联系客服删除账号下指定命盘 / 注销账号</li>
-        <li><strong>导出</strong>：可申请导出你的全部个人数据</li>
+        <li><strong>删除</strong>：可联系站长删除你的邮箱和用量记录</li>
+        <li><strong>清除本地数据</strong>：在浏览器里清除本站数据，即可删除暂存的出生信息和对话记录</li>
       </ul>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>6. Cookie 与本地存储</h2>
-      <p>本站使用 cookie / localStorage 用于：保存你的暗黑/亮色主题偏好、最近的命盘历史、会员登录状态。你可在浏览器设置中关闭，但部分功能可能受影响。</p>
+      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>9. Cookie 与本地存储</h2>
+      <p>本站使用 cookie 保持登录状态，使用浏览器本地存储保存主题偏好、暂存的出生信息和对话记录。你可在浏览器设置中清除，清除后需要重新登录。</p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>7. 未成年人</h2>
-      <p>本平台命理内容面向 18 岁以上成年用户。未成年人请在监护人同意下使用，并不得将解读用于重大人生决策。</p>
+      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>10. 未成年人</h2>
+      <p>本站内容面向 18 岁以上成年用户。未成年人请在监护人同意下使用，并不得将解读用于重大人生决策。</p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>8. 政策变更</h2>
-      <p>本政策可能不定期更新。重大变更将以显著方式通知。继续使用即表示同意更新后的版本。</p>
-
+      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>11. 政策变更</h2>
+      <p>本政策可能不定期更新。继续使用即表示同意更新后的版本。</p>
         <p style={{ marginTop: 48, fontSize: 12, color: 'var(--tx-3)' }}>
           <a href="/terms" style={{ color: 'var(--ac)' }}>服务条款</a> · <a href="/" style={{ color: 'var(--ac)' }}>返回首页</a>
         </p>

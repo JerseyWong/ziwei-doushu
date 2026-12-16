@@ -708,7 +708,7 @@ cd ziwei-doushu
 # 安装依赖
 npm install
 
-# 配置环境变量（只看排盘可以跳过；AI 配置仅在你自己实现了 /api/* 接口时才用得上）
+# 配置环境变量（只看排盘可以跳过；命盘分析、AI 对话和登录需要配置，见下面「部署」一节）
 cp .env.example .env.local
 
 # 启动开发服务器
@@ -719,12 +719,30 @@ npm run dev
 
 ```bash
 npm run typecheck   # TypeScript 全量类型检查
+npm run test:unit   # vitest 单元与接口测试（用 PGlite，不连真实库）
+npm run test:cross  # 与 iztro 默认算法交叉比对，发版前跑
 npm test            # 排盘引擎回归（768 盘 × 紫微铁律、夏令时、立春边界、红鸾天喜、样本时辰一致性、时辰序号边界、日期合法性、同宫双四化）
 ```
 
 每次 push 与 PR 都会在 GitHub Actions 上跑同一套（见 [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)）。
 
-> **注意：开源版不含后端 API 路由。**排盘、命盘展示、合盘起盘都在浏览器里用本仓库的引擎完成，**不需要任何 API Key**。AI 解读（`/api/interpret`）和合盘 AI 分析（`/api/heming`）需要你自己实现接口；没实现之前，这两处会直接提示「开源版不含该接口」，配置 API Key 也不会变成可用（#30 就是这个原因）。
+> **注意（上游开源版说明）：开源版不含后端 API 路由。**排盘、命盘展示、合盘起盘都在浏览器里用本仓库的引擎完成，**不需要任何 API Key**。AI 解读（`/api/interpret`）和合盘 AI 分析（`/api/heming`）需要你自己实现接口；没实现之前，这两处会直接提示「开源版不含该接口」，配置 API Key 也不会变成可用（#30 就是这个原因）。
+
+---
+
+## 部署（AI 解读版）
+
+本分支（`feat/ai-interpret`）增加了邮箱登录（Auth.js 魔法链接，白名单）、命盘分析（来自独立的数据集库）、Gemini 流式 AI 对话和每日用量控制。服务器只存邮箱、用量次数和登录记录；对话记录只在浏览器里，出生信息只在请求时使用、不保存。环境变量全表见 [`.env.example`](./.env.example)，下面的值都是占位，**不要把真实密钥或连接串写进任何文件**。按顺序做：
+
+1. **建两个 Neon 项目**：「紫微应用」（应用库）和「紫微数据集」（数据集库），各取一条带 pooler 的连接串。
+2. **执行应用库迁移 SQL**：迁移文件在 `drizzle/`。运行 `npm run db:sql` 把全部迁移按顺序打印成一份 SQL，粘贴到应用库的 Neon SQL Editor 执行。
+3. **导入数据集**：运行数据集导入脚本（需先关掉 TUN / 代理），步骤、耗时与核对见 [`scripts/dataset/README.md`](./scripts/dataset/README.md)。数据集库的建表 SQL 是 `db/dataset-schema.sql`。
+4. **建只读角色**：在数据集库建一个只读角色，其连接串作为 `DATASET_DATABASE_URL`（语句见 `scripts/dataset/README.md` 第 4 节）。
+5. **在 Vercel 填环境变量**：`DATABASE_URL`、`DATASET_DATABASE_URL`、`AUTH_SECRET`、`AUTH_RESEND_KEY`、`EMAIL_FROM`、`GEMINI_API_KEY`、`ADMIN_EMAILS`、`CRON_SECRET`、`NEXT_PUBLIC_SITE_URL`；`AI_MODEL`（默认 `gemini-3.8-flash`）、`AI_MAX_OUTPUT_TOKENS`（`4096`）、`AI_THINKING_BUDGET`（`1024`）、`DAILY_MESSAGE_LIMIT`（`20`）、`GLOBAL_DAILY_LIMIT`（`500`）可不填，用默认值。每日换日按北京时间。可选的 `NEXT_PUBLIC_BING_VERIFICATION` 不再有默认值，不填就不输出验证标签。
+6. **重新部署**：`vercel.json` 已设函数区域 `sin1`，并有每日定时任务 `/api/cron/purge`。发版前先跑 `npm test`、`npm run test:unit`、`npm run test:cross`、`npm run typecheck`。
+7. **在管理页添加试用者**：用 `ADMIN_EMAILS` 里的邮箱登录，在管理页把试用者邮箱加入白名单。
+
+上线顺序：两个库和环境变量都准备好之后，再把 `feat/ai-interpret` 合并进 `main` 推送（Vercel 推送即自动部署）。
 
 ---
 
