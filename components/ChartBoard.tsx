@@ -1,19 +1,20 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { ZiweiChart, Palace, Star } from '@/lib/ziwei/types';
 import type { YunxianView } from '@/lib/ziwei/yunxian-context';
 import { BRANCHES, STEMS } from '@/lib/ziwei/constants';
 import { boshiShenName, jiangQianShenName, suiQianShenName } from '@/lib/ziwei/shier-shen';
 import PalaceCell from './PalaceCell';
-import TimeNav, { type TimeView, getYearStemIndex, buildSiHuaOverlay } from './TimeNav';
+import TimeNav from './TimeNav';
+import { flowLayer, flowPalaceShort, liuNianBranch, momentFromDate, VIEW_MING_LABEL, type FlowMoment } from '@/lib/ziwei/flow';
 
 interface ChartBoardProps {
   chart: ZiweiChart;
   onStarSelect?: (star: Star, palace: Palace) => void;
   onPalaceSelect?: (palace: Palace) => void;
-  onSiHuaClick?: (starName: string, siHua: string, view: TimeView) => void;
-  onTimeChange?: (view: YunxianView, liunianYear: number) => void;
+  onSiHuaClick?: (starName: string, siHua: string, view: YunxianView) => void;
+  onTimeChange?: (view: YunxianView, moment: FlowMoment) => void;
 }
 
 const BRANCH_GRID_POS: Record<number, [number, number]> = {
@@ -57,38 +58,29 @@ const ANIMATION_ORDER = [5, 6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4];
 
 export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHuaClick, onTimeChange }: ChartBoardProps) {
   const [selectedBranch, setSelectedBranch] = useState<number | null>(null);
-  const [timeView, setTimeView] = useState<TimeView>('mingpan');
-  const [liunianYear, setLiunianYear] = useState<number>(new Date().getFullYear());
+  const [timeView, setTimeView] = useState<YunxianView>('mingpan');
+  // 全页唯一的农历时刻（默认此刻），各档运限都按它取值
+  const [moment, setMoment] = useState<FlowMoment>(() => momentFromDate());
 
   const onTimeChangeRef = useRef(onTimeChange);
   onTimeChangeRef.current = onTimeChange;
   useEffect(() => {
-    onTimeChangeRef.current?.(timeView, liunianYear);
-  }, [timeView, liunianYear]);
+    onTimeChangeRef.current?.(timeView, moment);
+  }, [timeView, moment]);
 
   const palaceMap: Record<number, Palace> = {};
   chart.palaces.forEach(p => { palaceMap[p.branch] = p; });
 
-  // 计算当前叠加四化数据（大限或流年）
-  const currentDx = chart.daXians[chart.currentDaXianIndex];
-  const overlayData: Record<string, string> = (() => {
-    if (timeView === 'daxian' && currentDx) {
-      const dxPalace = chart.palaces.find(p => p.branch === currentDx.palaceBranch);
-      if (dxPalace) return buildSiHuaOverlay(dxPalace.stem);
-    }
-    if (timeView === 'liunian') {
-      return buildSiHuaOverlay(getYearStemIndex(liunianYear));
-    }
-    return {};
-  })();
-  const overlayLabel = timeView === 'daxian' ? '限' : timeView === 'liunian' ? '年' : undefined;
+  const layer = useMemo(() => flowLayer(chart, timeView, moment), [chart, timeView, moment]);
+  const overlayData: Record<string, string> = layer?.overlay ?? {};
+  const overlayLabel = layer?.tag;
 
-  // 十二神煞只在展示层计算：岁前/将前按当前视图支，博士始终按生年干与性别。
-  const shierShenAnchor = timeView === 'liunian'
-    ? (((liunianYear - 4) % 12) + 12) % 12
-    : timeView === 'daxian' && currentDx
-    ? currentDx.palaceBranch
-    : chart.lunarInfo.yearBranch;
+  // 十二神煞只在展示层计算：岁前/将前按当前视图支（大限用大限宫支，流年及以下用流年支），博士始终按生年干与性别。
+  const shierShenAnchor = timeView === 'mingpan'
+    ? chart.lunarInfo.yearBranch
+    : timeView === 'daxian'
+    ? layer?.mingBranch ?? chart.lunarInfo.yearBranch
+    : liuNianBranch(moment.year);
 
   const handlePalaceClick = (branch: number) => {
     const isDeselecting = selectedBranch === branch;
@@ -109,9 +101,11 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
       <TimeNav
         chart={chart}
         view={timeView}
-        liunianYear={liunianYear}
+        moment={moment}
+        layer={layer}
         onViewChange={setTimeView}
-        onYearChange={setLiunianYear}
+        onMomentChange={setMoment}
+        onNow={() => setMoment(momentFromDate())}
       />
 
       {/* 命盘标题 */}
@@ -160,6 +154,9 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
                 delay={i * 0.04}
                 overlayStarSiHua={Object.keys(overlayData).length > 0 ? overlayData : undefined}
                 overlayLabel={overlayLabel}
+                showCurrentDaXian={timeView === 'mingpan'}
+                flowName={layer ? flowPalaceShort(layer, branch) : undefined}
+                isFlowMing={layer?.mingBranch === branch}
                 onSiHuaClick={(starName, siHua) => onSiHuaClick?.(starName, siHua, timeView)}
               />
             </div>
@@ -187,7 +184,20 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
             </div>
           </div>
 
-          {chart.currentDaXianIndex >= 0 && (() => {
+          {layer ? (
+            <div data-testid="flow-center" className="rounded-lg px-3 py-1.5 text-center"
+              style={{ border: '1px solid rgba(212,168,67,0.35)', background: 'rgba(212,168,67,0.06)' }}>
+              <div className="text-[8px] mb-0.5 tracking-wider" style={{ color: 'var(--t-gold)', opacity: 0.8 }}>
+                {VIEW_MING_LABEL[layer.view]}
+              </div>
+              <div className="text-[12px] font-medium" style={{ color: 'var(--t-gold)' }}>
+                {layer.mingBranch === null ? '—' : `${BRANCHES[layer.mingBranch]}宫`}
+              </div>
+              {layer.stemIndex !== null && (
+                <div className="text-[9px]" style={{ color: 'var(--t-faint)' }}>{STEMS[layer.stemIndex]}干四化</div>
+              )}
+            </div>
+          ) : chart.currentDaXianIndex >= 0 && (() => {
             const dx = chart.daXians[chart.currentDaXianIndex];
             return (
               <div className="border border-purple-500/30 rounded-lg px-3 py-1.5 text-center"

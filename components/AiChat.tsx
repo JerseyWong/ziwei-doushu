@@ -6,6 +6,7 @@ import { CHART_LOGIN_URL, refreshQuota, savePendingChart } from '@/lib/client/us
 import type { TopicKey } from '@/lib/ziwei/db-analysis';
 import type { BirthInfo } from '@/lib/ziwei/types';
 import type { YunxianView } from '@/lib/ziwei/yunxian-context';
+import { hourName, lunarDayName, lunarMonthName, type FlowMoment } from '@/lib/ziwei/flow';
 
 const MAX_HISTORY = 10;
 const MAX_CHARS = 4000;
@@ -25,6 +26,8 @@ interface AiChatProps {
   birthInfo: BirthInfo;
   view: YunxianView;
   liunianYear: number;
+  /** 命盘上选定的农历时刻；流月/流日/流时随请求发给服务器 */
+  moment?: FlowMoment;
   topic: TopicKey;
   /** 外部（「让 AI 展开讲讲」）发来的问题；id 变化即发送一次 */
   pendingQuestion?: PendingQuestion | null;
@@ -35,8 +38,17 @@ interface AiChatProps {
 }
 
 /** 还没提问时给出的示例问题；点击即发送，计 1 次 */
-export function sampleQuestions(liunianYear: number): string[] {
-  return [`${liunianYear} 年整体运势怎么样？`, '我适合什么样的工作？', '感情上要注意什么？'];
+export function sampleQuestions(liunianYear: number, view: YunxianView = 'mingpan', moment?: FlowMoment): string[] {
+  const rest = ['我适合什么样的工作？', '感情上要注意什么？'];
+  const month = moment ? `${moment.year} 年${lunarMonthName(moment.month, moment.leap)}` : '';
+  if (moment && view === 'liuyue') return [`${month}运势怎么样？`, '这个月感情和人际要注意什么？', '这个月适合推进工作上的事吗？'];
+  if (moment && view === 'liuri') return [`${month}${lunarDayName(moment.day)}这天运势如何？`, '这天适合签约、出行吗？', rest[1]];
+  if (moment && view === 'liushi') {
+    return [`${lunarMonthName(moment.month, moment.leap)}${lunarDayName(moment.day)}${hourName(moment.hour)}适合办什么事？`, '这个时辰要避开什么？', rest[0]];
+  }
+  if (view === 'xiaoxian') return [`${liunianYear} 年小限有什么影响？`, ...rest];
+  if (view === 'daxian') return ['这步大限整体走势怎么样？', '这十年事业上要注意什么？', rest[1]];
+  return [`${liunianYear} 年整体运势怎么样？`, ...rest];
 }
 
 function noticeFor(status: number, reason: unknown): Notice {
@@ -49,7 +61,7 @@ function noticeFor(status: number, reason: unknown): Notice {
 }
 
 /** AI 对话：每条提问计 1 次；对话只存在组件状态里，不写服务器。 */
-export default function AiChat({ birthInfo, view, liunianYear, topic, pendingQuestion, remaining, onActiveChange }: AiChatProps) {
+export default function AiChat({ birthInfo, view, liunianYear, moment, topic, pendingQuestion, remaining, onActiveChange }: AiChatProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -99,7 +111,10 @@ export default function AiChat({ birthInfo, view, liunianYear, topic, pendingQue
       res = await fetch('/api/interpret', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ birthInfo, messages: history, view, liunianYear, topic }),
+        body: JSON.stringify({
+          birthInfo, messages: history, view, liunianYear, topic,
+          ...(moment ? { month: moment.month, leapMonth: moment.leap, day: moment.day, hour: moment.hour } : {}),
+        }),
         signal: ctrl.signal,
       });
     } catch {
@@ -150,7 +165,7 @@ export default function AiChat({ birthInfo, view, liunianYear, topic, pendingQue
       <div ref={scrollRef} className={`${active ? 'lg:flex-1' : ''} max-h-[65dvh] lg:max-h-none overflow-y-auto overscroll-contain px-4 py-3 space-y-4 min-h-0`}>
         {!active && (
           <div className="flex flex-wrap gap-1.5">
-            {sampleQuestions(liunianYear).map(q => (
+            {sampleQuestions(liunianYear, view, moment).map(q => (
               <button
                 key={q}
                 type="button"

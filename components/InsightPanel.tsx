@@ -7,6 +7,7 @@ import { CHART_LOGIN_URL, savePendingChart, useAuthState } from '@/lib/client/us
 import { TOPIC_LABEL, TOPIC_PALACE_NAME, type TopicKey } from '@/lib/ziwei/db-analysis';
 import type { ZiweiChart, Palace } from '@/lib/ziwei/types';
 import type { YunxianView } from '@/lib/ziwei/yunxian-context';
+import type { FlowMoment } from '@/lib/ziwei/flow';
 
 export { AiContent } from './AiContent';
 
@@ -15,6 +16,8 @@ interface InsightPanelProps {
   selectedPalace?: Palace | null;
   view?: YunxianView;
   liunianYear?: number;
+  /** 命盘上选定的农历时刻（流月/流日/流时用） */
+  moment?: FlowMoment;
 }
 
 /** 宫位 → 方面（按 TOPIC_PALACE_NAME 反查，取第一个，命宫 → overview） */
@@ -50,7 +53,7 @@ function LoginPrompt({ chart }: { chart: ZiweiChart }) {
  * 排盘页右侧面板：上为命盘分析（数据集，不计次），下为 AI 对话（每条计 1 次）。
  * 不自动调用模型：只有用户发问或点「让 AI 展开讲讲」才请求 /api/interpret。
  */
-export default function InsightPanel({ chart, selectedPalace, view = 'mingpan', liunianYear }: InsightPanelProps) {
+export default function InsightPanel({ chart, selectedPalace, view = 'mingpan', liunianYear, moment }: InsightPanelProps) {
   const auth = useAuthState();
   const [topic, setTopic] = useState<TopicKey>(() => (selectedPalace && topicForPalace(selectedPalace)) || 'overview');
   const [pendingQuestion, setPendingQuestion] = useState<PendingQuestion | null>(null);
@@ -99,6 +102,7 @@ export default function InsightPanel({ chart, selectedPalace, view = 'mingpan', 
           birthInfo={chart.birthInfo}
           view={view}
           liunianYear={year}
+          moment={moment}
           topic={topic}
           pendingQuestion={pendingQuestion}
           remaining={auth.remaining}

@@ -8,6 +8,7 @@ import { takePendingBirth } from '@/lib/client/pendingBirth';
 import { generateChart, type LunarMonthPolicy } from '@/lib/ziwei/algorithm';
 import type { BirthInfo, ZiweiChart, Palace } from '@/lib/ziwei/types';
 import type { YunxianView } from '@/lib/ziwei/yunxian-context';
+import type { FlowMoment } from '@/lib/ziwei/flow';
 
 /**
  * 登录回来：恢复登录前暂存的那张盘（按它原来的闰月口径重新起盘），读出即删。
@@ -26,15 +27,15 @@ function RestorePendingChart({ onRestore }: { onRestore: (chart: ZiweiChart) => 
 }
 
 /**
- * 命盘页：用排盘引擎 generateChart() 起盘，左侧命盘（本命 / 大限 / 流年切换），
+ * 命盘页：用排盘引擎 generateChart() 起盘，左侧命盘（本命 / 大限 / 小限 / 流年 / 流月 / 流日 / 流时切换），
  * 右侧命盘分析（数据集）与 AI 对话。本站为小范围内部试用：排盘公开，
  * 命盘分析与 AI 对话需登录且在白名单内。
  */
 export default function ChartPage() {
   const [chart, setChart] = useState<ZiweiChart | null>(null);
   const [selectedPalace, setSelectedPalace] = useState<Palace | null>(null);
-  const [time, setTime] = useState<{ view: YunxianView; liunianYear: number }>(
-    () => ({ view: 'mingpan', liunianYear: new Date().getFullYear() }),
+  const [time, setTime] = useState<{ view: YunxianView; moment: FlowMoment | null }>(
+    () => ({ view: 'mingpan', moment: null }),
   );
 
   // ── 未起盘：展示出生信息表单 ──
@@ -86,7 +87,7 @@ export default function ChartPage() {
         <ChartBoard
           chart={chart}
           onPalaceSelect={setSelectedPalace}
-          onTimeChange={(view, liunianYear) => setTime({ view, liunianYear })}
+          onTimeChange={(view, moment) => setTime({ view, moment })}
         />
         {/* 桌面端：面板绝对定位填满这一格，高度跟随左侧命盘 */}
         <div className="relative min-w-0">
@@ -94,7 +95,8 @@ export default function ChartPage() {
             chart={chart}
             selectedPalace={selectedPalace}
             view={time.view}
-            liunianYear={time.liunianYear}
+            liunianYear={time.moment?.year}
+            moment={time.moment ?? undefined}
           />
         </div>
       </div>

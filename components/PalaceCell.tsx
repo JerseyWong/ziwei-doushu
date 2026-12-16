@@ -24,6 +24,12 @@ interface PalaceCellProps {
   overlayLabel?: string;
   /** 点击叠加四化 badge 回调 */
   onSiHuaClick?: (starName: string, siHua: string) => void;
+  /** 是否用紫色标出现实当前大限（只在本命视图开） */
+  showCurrentDaXian?: boolean;
+  /** 该宫在所选运限层的宫名简称，如「月财」 */
+  flowName?: string;
+  /** 是否为所选运限层的命宫 */
+  isFlowMing?: boolean;
 }
 
 const SIHUA_STYLES: Record<string, string> = {
@@ -63,8 +69,10 @@ const SiHuaBadge = ({
 export default function PalaceCell({
   palace, onClick, onStarClick, isSelected, isSanFang, delay = 0,
   overlayStarSiHua, overlayLabel, onSiHuaClick, shierShen,
+  showCurrentDaXian = true, flowName, isFlowMing,
 }: PalaceCellProps) {
-  const { branch, stem, name, stars, daXianAge, isCurrentDaXian, isMingGong, isShenGong } = palace;
+  const { branch, stem, name, stars, daXianAge, isMingGong, isShenGong } = palace;
+  const isCurrentDaXian = showCurrentDaXian && palace.isCurrentDaXian;
   const ganzhi = `${STEMS[stem]}${BRANCHES[branch]}`;
 
   const majorStars = stars.filter(s => s.type === 'major');
@@ -81,7 +89,9 @@ export default function PalaceCell({
       className="relative flex flex-col p-1.5 cursor-pointer transition-all duration-200 h-full"
       style={{
         minHeight: '90px',
-        background: isCurrentDaXian
+        background: isFlowMing
+          ? 'rgba(212,168,67,0.12)'
+          : isCurrentDaXian
           ? 'rgba(147,51,234,0.08)'
           : isSelected
           ? 'rgba(37,99,235,0.18)'
@@ -90,7 +100,9 @@ export default function PalaceCell({
           : isMingGong
           ? 'rgba(212,168,67,0.04)'
           : 'var(--t-bg)',
-        boxShadow: isCurrentDaXian
+        boxShadow: isFlowMing
+          ? `inset 0 0 0 1.5px rgba(212,168,67,0.75)${isSelected ? ', inset 0 0 0 3px rgba(37,99,235,0.5)' : ''}`
+          : isCurrentDaXian
           ? 'inset 3px 0 0 rgba(147,51,234,0.5)'
           : isSelected
           ? 'inset 0 0 0 1.5px rgba(37,99,235,0.7)'
@@ -213,6 +225,19 @@ export default function PalaceCell({
             </span>
           ))}
         </div>
+      )}
+
+      {/* 运限宫名（右下角）：如「月财」，所选层命宫加实底 */}
+      {flowName && (
+        <span
+          data-flow-name={flowName}
+          className="absolute bottom-1 right-1 text-[10px] leading-none px-1 py-0.5 rounded font-medium"
+          style={isFlowMing
+            ? { background: 'rgba(212,168,67,0.9)', color: '#fff' }
+            : { color: 'var(--t-gold)', border: '1px solid rgba(212,168,67,0.35)', opacity: 0.85 }}
+        >
+          {flowName}
+        </span>
       )}
 
       {/* 宫底左下角竖排：博士、将前、岁前；三组数据均由 ChartBoard 按当前视图计算。 */}

@@ -2,6 +2,7 @@ import { BRANCHES, SHICHEN, STEMS } from "@/lib/ziwei/constants";
 import { detectPatterns, getMingGongSummary } from "@/lib/ziwei/patterns";
 import { buildAllSelfSihua, getDaXianSiHua, getLiuNianSiHua } from "@/lib/ziwei/sihua";
 import type { Palace, SiHua, Star, ZiweiChart } from "@/lib/ziwei/types";
+import { flowLayer, flowPalaceFull, type FlowMoment } from "@/lib/ziwei/flow";
 import {
   CHILDHOOD_DAXIAN_INDEX,
   getDaXianIndexForYear,
@@ -145,14 +146,40 @@ function yunxianLines(chart: ZiweiChart, view: YunxianView, year: number): strin
   return lines;
 }
 
+const FINE_VIEWS = new Set<YunxianView>(["xiaoxian", "liuyue", "liuri", "liushi"]);
+
+/** 小限 / 流月 / 流日 / 流时：该层命宫、十二宫对应与四化落宫。流月及以下需带农历月日时。 */
+function flowLines(chart: ZiweiChart, view: YunxianView, year: number, moment?: FlowMoment): string[] {
+  if (!FINE_VIEWS.has(view)) return [];
+  if (view !== "xiaoxian" && !moment) return [];
+  const m = moment ? { ...moment, year } : { year, month: 1, leap: false, day: 1, hour: 0 };
+  const layer = flowLayer(chart, view, m);
+  if (!layer) return [];
+  const label = VIEW_LABEL[view];
+  if (layer.mingBranch === null) return [`${label}（${layer.title}）：尚未出生，无此运限`];
+  const ming = layer.mingBranch;
+  const mapping = Array.from({ length: 12 }, (_, i) => {
+    const b = (ming - i + 12) % 12;
+    const p = byBranch(chart, b);
+    return `${label}${flowPalaceFull(ming, b)}在${BRANCHES[b]}${p ? `（本命${palaceLabel(p.name)}）` : ""}`;
+  });
+  const lines = [`${label}（${layer.title}）：${mapping[0]}`, `${label}十二宫：${mapping.join("、")}`];
+  if (layer.stemIndex !== null) {
+    const t = Object.fromEntries(Object.entries(layer.overlay).map(([star, h]) => [h, star])) as Record<SiHua, string>;
+    lines.push(`${label}四化（${STEMS[layer.stemIndex]}干）：${transformsText(t, chart)}`);
+  }
+  return lines;
+}
+
 /** 盘面事实：全部来自 generateChart 结果，不含任何解读。 */
-export function chartFacts(chart: ZiweiChart, opts: { view: YunxianView; liunianYear: number }): string {
+export function chartFacts(chart: ZiweiChart, opts: { view: YunxianView; liunianYear: number; moment?: FlowMoment }): string {
   return [
     ...birthLines(chart),
     natalSihuaLine(chart),
     "十二宫：",
     ...palaceLines(chart),
     ...yunxianLines(chart, opts.view, opts.liunianYear),
+    ...flowLines(chart, opts.view, opts.liunianYear, opts.moment),
   ].join("\n");
 }
 

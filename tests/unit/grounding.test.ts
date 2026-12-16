@@ -27,6 +27,23 @@ describe("盘面事实", () => {
     expect(t).toContain("2026 年所属大限：子女宫（戌），32–41 岁");
     expect(t).toContain("大限四化（甲干）");
   });
+  test("流月：带农历月日时时补该层命宫、十二宫对应与四化落宫", () => {
+    const moment = { year: 2026, month: 3, leap: false, day: 15, hour: 6 };
+    const t = chartFacts(c, { view: "liuyue", liunianYear: 2026, moment });
+    expect(t).toMatch(/流月（2026 年三月）：流月命宫在[子丑寅卯辰巳午未申酉戌亥]（本命.+宫）/);
+    expect(t).toContain("流月十二宫：流月命宫在");
+    expect(t).toMatch(/流月四化（[甲乙丙丁戊己庚辛壬癸]干）：/);
+    expect(count(t, "流月兄弟宫在")).toBe(1);
+  });
+  test("流日 / 流时 / 小限各有对应行；流月不带月日时则只到流年", () => {
+    const moment = { year: 2026, month: 3, leap: false, day: 15, hour: 6 };
+    expect(chartFacts(c, { view: "liuri", liunianYear: 2026, moment })).toContain("流日（2026 年三月十五）：流日命宫在");
+    expect(chartFacts(c, { view: "liushi", liunianYear: 2026, moment })).toContain("流时（2026 年三月十五午时）：流时命宫在");
+    expect(chartFacts(c, { view: "xiaoxian", liunianYear: 2026 })).toContain("小限（2026 年 · 虚岁 38）：小限命宫在");
+    const noMoment = chartFacts(c, { view: "liuyue", liunianYear: 2026 });
+    expect(noMoment).not.toContain("流月（");
+    expect(noMoment).toContain("流年四化");
+  });
 });
 
 describe("盘面材料", () => {

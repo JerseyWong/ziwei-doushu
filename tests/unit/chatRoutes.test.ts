@@ -96,6 +96,9 @@ describe("POST /api/interpret", () => {
       { ...valid, birthInfo: { ...birth, month: 2, day: 30 } },
       { ...valid, topic: "foo" },
       { ...valid, view: "foo" },
+      { ...valid, month: 13, day: 1, hour: 0 },
+      { ...valid, month: 1, day: 31, hour: 0 },
+      { ...valid, month: 1, day: 1, hour: 12 },
     ];
     for (const c of cases) expect((await interpret(c)).status, JSON.stringify(c).slice(0, 80)).toBe(400);
     expect(calls).toHaveLength(0);
@@ -148,6 +151,16 @@ describe("POST /api/interpret", () => {
     expect(material).toContain("事业正文乙");
     expect(material).toContain("2030");
     expect(calls[0].messages.at(-1)).toEqual({ role: "user", content: "我的事业如何" });
+  });
+
+  test("流月：带农历月日时，材料含该月命宫与四化；不存在的闰月回落正常月", async () => {
+    await login();
+    const res = await interpret({ ...valid, view: "liuyue", liunianYear: 2026, month: 6, leapMonth: true, day: 30, hour: 6 });
+    expect(res.status).toBe(200);
+    await res.text();
+    const material = calls[0].messages[0].content;
+    expect(material).toContain("流月（2026 年六月）：流月命宫在");
+    expect(material).toContain("流月四化");
   });
 
   test("数据集库不可用（如缺连接串）时降级：仍回答，材料改附原话", async () => {

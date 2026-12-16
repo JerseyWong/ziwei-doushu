@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeMoment } from "@/lib/ziwei/flow";
 import { readTopic } from "@/lib/dataset/read";
 import { birthInfoSchema, chartFromBirthInfo } from "@/lib/server/birth";
 import { badRequest, chatResponse, MAX_MESSAGE_CHARS, readJson, unauthorized, type ChatRouteDeps } from "@/lib/server/chat";
@@ -36,6 +37,11 @@ const bodySchema = z.object({
     .refine((ms) => ms[ms.length - 1]?.role === "user", { message: "最后一条必须是 user" }),
   view: z.enum(VIEWS).optional(),
   liunianYear: z.number().int().min(1900).max(2100).optional(),
+  // 命盘上选定的农历月日时（流月/流日/流时用）；不带时只给到流年
+  month: z.number().int().min(1).max(12).optional(),
+  leapMonth: z.boolean().optional(),
+  day: z.number().int().min(1).max(30).optional(),
+  hour: z.number().int().min(0).max(11).optional(),
   topic: z.enum(TOPICS).optional(),
 });
 
@@ -66,7 +72,11 @@ export async function handleInterpret(req: Request, deps: ChatRouteDeps): Promis
   const now = deps.now?.() ?? new Date();
   const liunianYear = parsed.data.liunianYear ?? Number(shanghaiDay(now).slice(0, 4));
   const chart = chartFromBirthInfo(birthInfo);
-  const material = buildMaterial({ chart, view, liunianYear, datasetTexts: await datasetTexts(deps, birthInfo, topic) });
+  const { month, leapMonth, day, hour } = parsed.data;
+  const moment = month !== undefined && day !== undefined && hour !== undefined
+    ? normalizeMoment({ year: liunianYear, month, leap: leapMonth ?? false, day, hour })
+    : undefined;
+  const material = buildMaterial({ chart, view, liunianYear, moment, datasetTexts: await datasetTexts(deps, birthInfo, topic) });
 
   return chatResponse(req, deps, user, now, {
     route: "interpret",

@@ -206,4 +206,15 @@ describe("InsightPanel 命盘分析 + AI 对话", () => {
     expect(reqs[0].body.messages).toEqual([{ role: "user", content: "2027 年整体运势怎么样？" }]);
     expect(screen.queryByRole("button", { name: "我适合什么样的工作？" })).toBeNull();
   });
+
+  test("流月视图：示例问题按月份出，请求带上农历月日时", async () => {
+    const moment = { year: 2026, month: 3, leap: false, day: 15, hour: 6 };
+    render(<InsightPanel chart={chart} selectedPalace={null} view="liuyue" liunianYear={2026} moment={moment} />);
+    await screen.findByText("overview 的正文");
+    fireEvent.click(screen.getByRole("button", { name: "2026 年三月运势怎么样？" }));
+    await screen.findByText("你好，世界");
+    expect(urls("/api/interpret")[0].body).toMatchObject({
+      view: "liuyue", liunianYear: 2026, month: 3, leapMonth: false, day: 15, hour: 6,
+    });
+  });
 });

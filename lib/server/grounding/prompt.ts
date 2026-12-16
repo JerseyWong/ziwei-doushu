@@ -1,4 +1,5 @@
 import { TOPIC_LABEL, type TopicKey } from "@/lib/ziwei/db-analysis";
+import type { FlowMoment } from "@/lib/ziwei/flow";
 import { HEMING_METHODOLOGY, SIHUA_IN_FUQI_GU, STAR_IN_FUQI_GU } from "@/lib/ziwei/heming-knowledge";
 import { detectPatterns } from "@/lib/ziwei/patterns";
 import type { Palace, ZiweiChart } from "@/lib/ziwei/types";
@@ -58,12 +59,14 @@ export function buildMaterial(input: {
   chart: ZiweiChart;
   view: YunxianView;
   liunianYear: number;
+  /** 命盘上选定的农历时刻；有则补流月/流日/流时 */
+  moment?: FlowMoment;
   datasetTexts: DatasetTexts;
 }): string {
-  const { chart, view, liunianYear, datasetTexts } = input;
+  const { chart, view, liunianYear, moment, datasetTexts } = input;
   const out = [
     "【盘面事实】",
-    chartFacts(chart, { view, liunianYear }),
+    chartFacts(chart, { view, liunianYear, moment }),
     "",
     "【命中的规则】",
     chartRules(chart),
