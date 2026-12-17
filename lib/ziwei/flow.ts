@@ -184,7 +184,8 @@ export function liuShiBranch(chart: ZiweiChart, m: FlowMoment): number {
 
 /** 各宫运限简称，下标 = 自该层命宫起逆数的步数 */
 const SHORT_PALACE = ['命', '兄', '夫', '子', '财', '疾', '迁', '友', '官', '田', '福', '父'];
-const FULL_PALACE = ['命宫', '兄弟宫', '夫妻宫', '子女宫', '财帛宫', '疾厄宫', '迁移宫', '交友宫', '官禄宫', '田宅宫', '福德宫', '父母宫'];
+// 与本命盘宫名一致（iztro 叫「仆役」）
+const FULL_PALACE = ['命宫', '兄弟宫', '夫妻宫', '子女宫', '财帛宫', '疾厄宫', '迁移宫', '仆役宫', '官禄宫', '田宅宫', '福德宫', '父母宫'];
 
 export const VIEW_TAG: Record<Exclude<YunxianView, 'mingpan'>, string> = {
   daxian: '限', xiaoxian: '小', liunian: '年', liuyue: '月', liuri: '日', liushi: '时',

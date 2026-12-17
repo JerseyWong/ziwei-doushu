@@ -95,7 +95,7 @@ test("gemini provider passes config and reads usage from the last chunk", async 
   expect(generateContentStream).toHaveBeenCalledWith({
     model: "some-model",
     contents: [{ role: "user", parts: [{ text: "usr" }] }],
-    config: { systemInstruction: "sys", maxOutputTokens: 123, thinkingConfig: { thinkingBudget: 1024 }, abortSignal: signal },
+    config: { systemInstruction: "sys", maxOutputTokens: 123, thinkingConfig: { thinkingLevel: "HIGH" }, abortSignal: signal },
   });
 });
 
@@ -158,23 +158,32 @@ test("gemini provider completes normally on STOP", async () => {
   expect(await collect(createGeminiProvider().stream(input()))).toBe("ok");
 });
 
-test("gemini provider passes AI_THINKING_BUDGET as thinkingConfig.thinkingBudget", async () => {
+test("gemini provider：思考等级优先，其次旧的思考预算，都没有则 HIGH；两者从不同传", async () => {
   vi.stubEnv("GEMINI_API_KEY", "k");
-  for (const [env, expected] of [["256", 256], ["0", 0], ["", 1024], ["junk", 1024]] as const) {
-    vi.stubEnv("AI_THINKING_BUDGET", env);
+  const cases: [string | undefined, string | undefined, object][] = [
+    [undefined, undefined, { thinkingLevel: "HIGH" }],
+    ["medium", undefined, { thinkingLevel: "MEDIUM" }],
+    [" Low ", "512", { thinkingLevel: "LOW" }],
+    ["junk", "256", { thinkingBudget: 256 }],
+    [undefined, "0", { thinkingBudget: 0 }],
+    ["", "junk", { thinkingLevel: "HIGH" }],
+  ];
+  for (const [level, budget, expected] of cases) {
+    vi.stubEnv("AI_THINKING_LEVEL", level as string);
+    vi.stubEnv("AI_THINKING_BUDGET", budget as string);
     generateContentStream.mockResolvedValue((async function* () { yield { text: "x" }; })());
     await collect(createGeminiProvider().stream(input()));
-    expect(generateContentStream.mock.lastCall![0].config.thinkingConfig).toEqual({ thinkingBudget: expected });
+    expect(generateContentStream.mock.lastCall![0].config.thinkingConfig, JSON.stringify([level, budget])).toEqual(expected);
   }
 });
 
-test("aiMaxOutputTokens defaults to 4096", () => {
+test("aiMaxOutputTokens defaults to 6144", () => {
   vi.stubEnv("AI_MAX_OUTPUT_TOKENS", "");
-  expect(aiMaxOutputTokens()).toBe(4096);
+  expect(aiMaxOutputTokens()).toBe(6144);
   vi.stubEnv("AI_MAX_OUTPUT_TOKENS", "2048");
   expect(aiMaxOutputTokens()).toBe(2048);
   vi.stubEnv("AI_MAX_OUTPUT_TOKENS", "-5");
-  expect(aiMaxOutputTokens()).toBe(4096);
+  expect(aiMaxOutputTokens()).toBe(6144);
 });
 
 test("gemini provider throws a clear error without GEMINI_API_KEY, only when streamed", async () => {
@@ -196,10 +205,10 @@ test("gemini provider fails (not safety) on early non-safety stops and empty res
   await expect(collect(createGeminiProvider().stream(input()))).rejects.toThrow(/empty/);
 });
 
-test("aiMaxOutputTokens is 4096 when the env var is unset", () => {
+test("aiMaxOutputTokens is 6144 when the env var is unset", () => {
   vi.stubEnv("AI_MAX_OUTPUT_TOKENS", undefined as unknown as string);
   delete process.env.AI_MAX_OUTPUT_TOKENS;
-  expect(aiMaxOutputTokens()).toBe(4096);
+  expect(aiMaxOutputTokens()).toBe(6144);
 });
 
 test("gemini provider maps multi-turn messages to contents, assistant -> model", async () => {

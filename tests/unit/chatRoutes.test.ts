@@ -159,7 +159,7 @@ describe("POST /api/interpret", () => {
     expect(res.status).toBe(200);
     await res.text();
     const material = calls[0].messages[0].content;
-    expect(material).toContain("流月（2026 年六月）：流月命宫在");
+    expect(material).toContain("【流月】2026 年六月：流月命宫在");
     expect(material).toContain("流月四化");
   });
 

@@ -4,9 +4,9 @@ import type { AiProvider } from "./provider";
 
 export * from "./provider";
 
-export const DEFAULT_AI_MAX_OUTPUT_TOKENS = 4096;
+export const DEFAULT_AI_MAX_OUTPUT_TOKENS = 6144;
 
-/** AI_MAX_OUTPUT_TOKENS as a positive integer, default 4096. */
+/** AI_MAX_OUTPUT_TOKENS as a positive integer, default 6144. */
 export function aiMaxOutputTokens(): number {
   const n = Number(process.env.AI_MAX_OUTPUT_TOKENS);
   return Number.isInteger(n) && n > 0 ? n : DEFAULT_AI_MAX_OUTPUT_TOKENS;

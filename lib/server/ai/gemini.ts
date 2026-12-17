@@ -2,14 +2,25 @@ import { GoogleGenAI } from "@google/genai";
 import { AiIncompleteError, AiSafetyBlockedError, type AiProvider, type AiStream, type AiStreamInput, type AiUsage } from "./provider";
 
 export const DEFAULT_AI_MODEL = "gemini-3.8-flash";
-export const DEFAULT_THINKING_BUDGET = 1024;
+export const DEFAULT_THINKING_LEVEL = "HIGH";
+const THINKING_LEVELS = new Set(["MINIMAL", "LOW", "MEDIUM", "HIGH"]);
 
-/** AI_THINKING_BUDGET: integer tokens (0 = off, -1 = automatic per SDK docs); invalid/empty → default. */
-function thinkingBudget(): number {
+/**
+ * 思考深度。Gemini 3 / 4 系列用 thinkingLevel（low / medium / high），旧的 thinkingBudget 已不推荐，
+ * 两者同传会 400。规则：
+ * - AI_THINKING_LEVEL 合法 → 用它（不区分大小写）；
+ * - 否则 AI_THINKING_BUDGET 是整数（≥ -1）→ 按旧参数传，留给 Gemini 2.5 等只认预算的模型；
+ * - 都没有 → thinkingLevel HIGH（逐月、逐年比较需要更深的推理）。
+ */
+function thinkingConfig(): { thinkingLevel: string } | { thinkingBudget: number } {
+  const level = process.env.AI_THINKING_LEVEL?.trim().toUpperCase();
+  if (level && THINKING_LEVELS.has(level)) return { thinkingLevel: level };
   const raw = process.env.AI_THINKING_BUDGET;
-  if (raw === undefined || raw.trim() === "") return DEFAULT_THINKING_BUDGET;
-  const n = Number(raw);
-  return Number.isInteger(n) && n >= -1 ? n : DEFAULT_THINKING_BUDGET;
+  if (raw !== undefined && raw.trim() !== "") {
+    const n = Number(raw);
+    if (Number.isInteger(n) && n >= -1) return { thinkingBudget: n };
+  }
+  return { thinkingLevel: DEFAULT_THINKING_LEVEL };
 }
 
 // FinishReason values (from @google/genai types) that mean a content filter stopped generation.
@@ -47,7 +58,8 @@ export function createGeminiProvider(): AiProvider {
               systemInstruction: system,
               maxOutputTokens,
               // Thinking tokens can count against maxOutputTokens; cap them so long spreads finish.
-              thinkingConfig: { thinkingBudget: thinkingBudget() },
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any -- SDK 的 ThinkingLevel 是枚举，值即这些大写字符串
+              thinkingConfig: thinkingConfig() as any,
               abortSignal: signal,
             },
           });
