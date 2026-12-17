@@ -1,10 +1,13 @@
 'use client';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { BRANCHES } from '@/lib/ziwei/constants';
+import { BRANCHES, STEMS } from '@/lib/ziwei/constants';
 import {
   hourName,
   lunarDayName,
   lunarMonthName,
+  momentFromDate,
+  nominalAge,
   stemName,
   stepDaXian,
   stepDay,
@@ -15,8 +18,11 @@ import {
   type FlowLayer,
   type FlowMoment,
 } from '@/lib/ziwei/flow';
+import { SCENARIOS, scenarioOf, viewOfScenario, type Scenario } from '@/lib/ziwei/scenario';
 import type { ZiweiChart } from '@/lib/ziwei/types';
 import type { YunxianView } from '@/lib/ziwei/yunxian-context';
+import FlowPicker from './FlowPicker';
+import Modal from './Modal';
 
 export type TimeView = YunxianView;
 
@@ -25,21 +31,8 @@ interface TimeNavProps {
   view: YunxianView;
   moment: FlowMoment;
   layer: FlowLayer | null;
-  onViewChange: (view: YunxianView) => void;
-  onMomentChange: (moment: FlowMoment) => void;
-  /** 回到此刻 */
-  onNow: () => void;
+  onChange: (view: YunxianView, moment: FlowMoment) => void;
 }
-
-const TABS: { view: YunxianView; label: string }[] = [
-  { view: 'mingpan', label: '本命' },
-  { view: 'daxian', label: '大限' },
-  { view: 'xiaoxian', label: '小限' },
-  { view: 'liunian', label: '流年' },
-  { view: 'liuyue', label: '流月' },
-  { view: 'liuri', label: '流日' },
-  { view: 'liushi', label: '流时' },
-];
 
 const SIHUA_COLORS: Record<string, string> = {
   '禄': '#22c55e',
@@ -48,95 +41,131 @@ const SIHUA_COLORS: Record<string, string> = {
   '忌': '#ef4444',
 };
 
-/** 各档需要哪几个步进器 */
-const LEVEL: Record<YunxianView, number> = {
-  mingpan: 0, daxian: 0, xiaoxian: 1, liunian: 1, liuyue: 2, liuri: 3, liushi: 4,
-};
+const ganzhi = (y: number) => `${STEMS[((y - 4) % 10 + 10) % 10]}${BRANCHES[((y - 4) % 12 + 12) % 12]}`;
 
-export default function TimeNav({ chart, view, moment, layer, onViewChange, onMomentChange, onNow }: TimeNavProps) {
-  const level = LEVEL[view];
+/** 当前所选时间的文字（显示在选择按钮上） */
+function momentText(chart: ZiweiChart, scenario: Scenario, view: YunxianView, m: FlowMoment, layer: FlowLayer | null): string {
+  switch (scenario) {
+    case 'daxian': return layer?.title.replace(/^大限\s*/, '') || `${m.year} 年所在大限`;
+    case 'liunian': {
+      const age = nominalAge(chart, m.year);
+      return `${m.year} ${ganzhi(m.year)}${age >= 1 ? ` · 虚岁 ${age}` : ''}`;
+    }
+    case 'liuyue': return `${m.year} 年${lunarMonthName(m.month, m.leap)}`;
+    case 'liuri': return `${m.year} 年${lunarMonthName(m.month, m.leap)}${lunarDayName(m.day)}${view === 'liushi' ? ` ${hourName(m.hour)}` : ''}`;
+    default: return '';
+  }
+}
+
+export default function TimeNav({ chart, view, moment, layer, onChange }: TimeNavProps) {
+  const scenario = scenarioOf(view);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const mingPalace = layer?.mingBranch != null ? chart.palaces.find(p => p.branch === layer.mingBranch) : undefined;
+  const setMoment = (m: FlowMoment) => onChange(view, m);
 
   return (
     <div className="mb-3">
-      {/* 档位 */}
+      {/* 五个场景入口：大字术语、小字大白话 */}
       <div
         role="tablist"
         aria-label="运限"
-        className="flex rounded-xl p-1 gap-1"
+        className="flex rounded-2xl p-1 gap-1"
         style={{ background: 'var(--t-surface)', border: '1px solid var(--t-border)' }}
       >
-        {TABS.map(t => (
-          <button
-            key={t.view}
-            type="button"
-            role="tab"
-            aria-selected={view === t.view}
-            onClick={() => onViewChange(t.view)}
-            className="flex-1 min-w-0 py-1.5 text-[11px] font-medium rounded-lg transition-all duration-200 whitespace-nowrap"
-            style={{
-              background: view === t.view ? 'rgba(212,168,67,0.14)' : 'transparent',
-              color: view === t.view ? 'var(--t-gold)' : 'var(--t-faint)',
-              border: view === t.view ? '1px solid rgba(212,168,67,0.3)' : '1px solid transparent',
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
+        {SCENARIOS.map(s => {
+          const active = scenario === s.key;
+          return (
+            <button
+              key={s.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => { if (!active) onChange(viewOfScenario(s.key), moment); }}
+              className="flex-1 min-w-0 px-1 py-1.5 rounded-lg transition-all duration-200 text-center"
+              style={{
+                background: active ? 'rgba(212,168,67,0.14)' : 'transparent',
+                color: active ? 'var(--t-gold)' : 'var(--t-faint)',
+                border: active ? '1px solid rgba(212,168,67,0.3)' : '1px solid transparent',
+              }}
+            >
+              <span className="block text-[13px] font-medium leading-tight">{s.title}</span>
+              <span className="block text-[10px] leading-tight opacity-75 truncate">{s.sub}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* 时间步进器 */}
-      {view !== 'mingpan' && (
-        <div className="flex items-center justify-center flex-wrap gap-x-2 gap-y-1 mt-1.5">
-          {view === 'daxian' && (
-            <Stepper
-              label="大限"
-              value={layer?.title.replace(/^大限\s*/, '') ?? ''}
-              onPrev={() => onMomentChange(stepDaXian(chart, moment, -1))}
-              onNext={() => onMomentChange(stepDaXian(chart, moment, 1))}
-            />
+      {/* 时间选择：左右步进 + 点中间弹出快速选择 */}
+      {scenario !== 'natal' && (
+        <div className="flex items-center justify-center flex-wrap gap-x-2 gap-y-1.5 mt-2">
+          <div className="inline-flex items-center rounded-full text-[12px]" style={{ border: '1px solid var(--t-border)', background: 'var(--t-surface)' }}>
+            <StepButton scenario={scenario} view={view} dir={-1} onClick={() => setMoment(step(chart, scenario, view, moment, -1))} />
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              aria-haspopup="dialog"
+              aria-label={`选择时间：${momentText(chart, scenario, view, moment, layer)}`}
+              className="px-2 min-w-[7em] text-center tabular-nums underline decoration-dotted underline-offset-4"
+              style={{ color: 'var(--t-gold)' }}
+            >
+              {momentText(chart, scenario, view, moment, layer)} ▾
+            </button>
+            <StepButton scenario={scenario} view={view} dir={1} onClick={() => setMoment(step(chart, scenario, view, moment, 1))} />
+          </div>
+
+          {scenario === 'liunian' && (
+            <label className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer" style={{ color: 'var(--t-faint)' }}>
+              <input
+                type="checkbox"
+                checked={view === 'xiaoxian'}
+                onChange={e => onChange(e.target.checked ? 'xiaoxian' : 'liunian', moment)}
+              />
+              叠加小限
+            </label>
           )}
-          {level >= 1 && (
-            <Stepper
-              label="年"
-              value={`${moment.year}`}
-              onPrev={() => onMomentChange(stepYear(moment, -1))}
-              onNext={() => onMomentChange(stepYear(moment, 1))}
-            />
+          {scenario === 'liuri' && view === 'liushi' && (
+            <>
+              <div className="inline-flex items-center rounded-full text-[11px]" style={{ border: '1px solid var(--t-border)' }}>
+                <button type="button" aria-label="上一时" onClick={() => setMoment(stepHour(moment, -1))} className="w-6 h-6" style={{ color: 'var(--t-faint)' }}>‹</button>
+                <span style={{ color: 'var(--t-gold)' }}>{hourName(moment.hour)}</span>
+                <button type="button" aria-label="下一时" onClick={() => setMoment(stepHour(moment, 1))} className="w-6 h-6" style={{ color: 'var(--t-faint)' }}>›</button>
+              </div>
+              <button type="button" onClick={() => onChange('liuri', moment)} className="text-[11px] px-2 py-0.5 rounded-full" style={{ color: 'var(--t-faint)', border: '1px solid var(--t-border)' }}>
+                不选时辰
+              </button>
+            </>
           )}
-          {level >= 2 && (
-            <Stepper
-              label="月"
-              value={lunarMonthName(moment.month, moment.leap)}
-              onPrev={() => onMomentChange(stepMonth(moment, -1))}
-              onNext={() => onMomentChange(stepMonth(moment, 1))}
-            />
-          )}
-          {level >= 3 && (
-            <Stepper
-              label="日"
-              value={lunarDayName(moment.day)}
-              onPrev={() => onMomentChange(stepDay(moment, -1))}
-              onNext={() => onMomentChange(stepDay(moment, 1))}
-            />
-          )}
-          {level >= 4 && (
-            <Stepper
-              label="时"
-              value={hourName(moment.hour)}
-              onPrev={() => onMomentChange(stepHour(moment, -1))}
-              onNext={() => onMomentChange(stepHour(moment, 1))}
-            />
+          {scenario === 'liuri' && view === 'liuri' && (
+            <button type="button" onClick={() => onChange('liushi', { ...moment, hour: momentFromDate().hour })} className="text-[11px] px-2 py-0.5 rounded-full" style={{ color: 'var(--t-faint)', border: '1px solid var(--t-border)' }}>
+              选时辰
+            </button>
           )}
           <button
             type="button"
-            onClick={onNow}
-            className="text-[10px] px-2 py-0.5 rounded-full"
+            onClick={() => setMoment(momentFromDate())}
+            className="text-[11px] px-2 py-0.5 rounded-full"
             style={{ color: 'var(--t-faint)', border: '1px solid var(--t-border)' }}
           >
             回到现在
           </button>
         </div>
+      )}
+
+      {scenario !== 'natal' && (
+        <Modal open={pickerOpen} onClose={() => setPickerOpen(false)} labelledBy={undefined} label="快速选择时间" width={scenario === 'liuri' ? 560 : 480}>
+          <FlowPicker
+            chart={chart}
+            scenario={scenario}
+            view={view}
+            moment={moment}
+            onPick={(v, m) => { onChange(v, m); setPickerOpen(false); }}
+          />
+          <div className="px-4 pb-4 flex justify-end">
+            <button type="button" onClick={() => setPickerOpen(false)} className="px-3 py-1 rounded-lg text-[12px]" style={{ border: '1px solid var(--bdr)', color: 'var(--tx-2)' }}>
+              关闭
+            </button>
+          </div>
+        </Modal>
       )}
 
       {/* 该层命宫与四化 */}
@@ -147,7 +176,7 @@ export default function TimeNav({ chart, view, moment, layer, onViewChange, onMo
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
           data-testid="flow-info"
-          className="flex items-center justify-center gap-x-2 gap-y-0.5 mt-1.5 px-1 flex-wrap text-[10px]"
+          className="flex items-center justify-center gap-x-2 gap-y-0.5 mt-1.5 px-1 flex-wrap text-[11px]"
         >
           <span style={{ color: 'var(--t-faint)' }}>{layer.title}</span>
           {layer.mingBranch === null ? (
@@ -177,15 +206,29 @@ export default function TimeNav({ chart, view, moment, layer, onViewChange, onMo
   );
 }
 
-function Stepper({ label, value, onPrev, onNext }: { label: string; value: string; onPrev: () => void; onNext: () => void }) {
+/** 左右箭头按场景走一步：大限一步一限、流年一年、流月一月、流日一天 */
+function step(chart: ZiweiChart, scenario: Scenario, view: YunxianView, m: FlowMoment, d: number): FlowMoment {
+  switch (scenario) {
+    case 'daxian': return stepDaXian(chart, m, d);
+    case 'liunian': return stepYear(m, d);
+    case 'liuyue': return stepMonth(m, d);
+    case 'liuri': return stepDay(m, d);
+    default: return m;
+  }
+}
+
+const UNIT: Record<Scenario, string> = { natal: '', daxian: '大限', liunian: '年', liuyue: '月', liuri: '日' };
+
+function StepButton({ scenario, dir, onClick }: { scenario: Scenario; view: YunxianView; dir: 1 | -1; onClick: () => void }) {
   return (
-    <div
-      className="inline-flex items-center rounded-full text-[11px]"
-      style={{ border: '1px solid var(--t-border)', background: 'var(--t-surface)' }}
+    <button
+      type="button"
+      aria-label={`${dir < 0 ? '上' : '下'}一${UNIT[scenario]}`}
+      onClick={onClick}
+      className="w-7 h-7 flex items-center justify-center"
+      style={{ color: 'var(--t-faint)' }}
     >
-      <button type="button" aria-label={`上一${label}`} onClick={onPrev} className="w-6 h-6 flex items-center justify-center" style={{ color: 'var(--t-faint)' }}>‹</button>
-      <span className="min-w-[3.5em] text-center tabular-nums" style={{ color: 'var(--t-gold)' }}>{value}</span>
-      <button type="button" aria-label={`下一${label}`} onClick={onNext} className="w-6 h-6 flex items-center justify-center" style={{ color: 'var(--t-faint)' }}>›</button>
-    </div>
+      {dir < 0 ? '‹' : '›'}
+    </button>
   );
 }

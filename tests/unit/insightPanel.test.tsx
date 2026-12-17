@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import InsightPanel from "@/components/InsightPanel";
 import { generateChart } from "@/lib/ziwei/algorithm";
+import type { FlowMoment } from "@/lib/ziwei/flow";
 import type { Palace } from "@/lib/ziwei/types";
+import type { YunxianView } from "@/lib/ziwei/yunxian-context";
 
 // 排盘页右侧面板：命盘分析（数据集）+ AI 对话。fetch 全部用替身。
 
@@ -64,9 +66,21 @@ afterEach(() => {
 
 const urls = (prefix: string) => calls.filter((c) => c.url.startsWith(prefix));
 
-function mount(selectedPalace: Palace | null = null) {
-  return render(<InsightPanel chart={chart} selectedPalace={selectedPalace} view="liunian" liunianYear={2027} />);
+const M2027: FlowMoment = { year: 2027, month: 1, leap: false, day: 1, hour: 0 };
+let timeChanges: Array<[YunxianView, FlowMoment]> = [];
+const onTimeChange = (v: YunxianView, m: FlowMoment) => { timeChanges.push([v, m]); };
+beforeEach(() => { timeChanges = []; });
+
+/** 本命盘视图挂载：命盘分析标签页显示 13 个方面 */
+function panel(selectedPalace: Palace | null, view: YunxianView = "mingpan", moment: FlowMoment = M2027) {
+  return <InsightPanel chart={chart} selectedPalace={selectedPalace} view={view} moment={moment} onTimeChange={onTimeChange} />;
 }
+function mount(selectedPalace: Palace | null = null) {
+  return render(panel(selectedPalace));
+}
+/** 切到「问 AI」标签页 */
+const openAi = () => fireEvent.click(screen.getByRole("tab", { name: "问 AI" }));
+const topicTabs = () => within(screen.getByRole("tablist", { name: "命盘分析方面" })).getAllByRole("tab");
 
 describe("InsightPanel 命盘分析 + AI 对话", () => {
   test("挂载后只请求命格总览分析，从不自动请求 AI；出生信息原样用 chart.birthInfo", async () => {
@@ -76,7 +90,9 @@ describe("InsightPanel 命盘分析 + AI 对话", () => {
     expect(urls("/api/analysis")[0].body.birthInfo).toEqual(JSON.parse(JSON.stringify(chart.birthInfo)));
     expect(urls("/api/interpret")).toHaveLength(0);
     expect(screen.getByRole("tab", { name: "命格总览" }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getAllByRole("tab")).toHaveLength(13);
+    expect(topicTabs()).toHaveLength(13);
+    // 右栏两个标签页，默认在「命盘分析」
+    expect(screen.getByRole("tab", { name: "命盘分析" }).getAttribute("aria-selected")).toBe("true");
     // 数据集署名（DATASET-LICENSE）：名称版本、来源、作者、许可链接
     const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
     expect(href("紫微斗数开源解读数据集 v5.0")).toBe("https://github.com/Renhuai123/ziwei-doushu");
@@ -88,7 +104,7 @@ describe("InsightPanel 命盘分析 + AI 对话", () => {
   test("选中夫妻宫后请求 love，标签「感情婚姻」高亮", async () => {
     const r = mount();
     await screen.findByText("overview 的正文");
-    r.rerender(<InsightPanel chart={chart} selectedPalace={palace("夫妻")} view="liunian" liunianYear={2027} />);
+    r.rerender(panel(palace("夫妻")));
     await screen.findByText("love 的正文");
     expect(urls("/api/analysis").map((c) => c.body.topic)).toEqual(["overview", "love"]);
     expect(screen.getByRole("tab", { name: "感情婚姻" }).getAttribute("aria-selected")).toBe("true");
@@ -113,10 +129,12 @@ describe("InsightPanel 命盘分析 + AI 对话", () => {
     expect(screen.getByRole("tab", { name: "财富运势" }).getAttribute("aria-selected")).toBe("true");
   });
 
-  test("未登录：两块都显示「登录后查看」，不请求分析", async () => {
+  test("未登录：两个标签页都显示「登录后查看」，不请求分析", async () => {
     quota = { loggedIn: false };
     mount();
     await waitFor(() => expect(screen.getAllByText("登录后查看")).toHaveLength(2));
+    openAi();
+    expect(screen.getByRole("region", { name: "AI 对话" }).textContent).toContain("登录后查看");
     expect(urls("/api/analysis")).toHaveLength(0);
     expect(urls("/api/interpret")).toHaveLength(0);
   });
@@ -127,7 +145,7 @@ describe("InsightPanel 命盘分析 + AI 对话", () => {
     await screen.findByText("数据集仅收录 1950–2050 年出生");
   });
 
-  test("点「让 AI 展开讲讲」才请求 AI，请求体含 topic、liunianYear、view 与原样出生信息", async () => {
+  test("点「让 AI 展开讲讲」才请求 AI，并自动切到「问 AI」；请求体含 topic、时刻、view 与原样出生信息", async () => {
     mount();
     await screen.findByText("overview 的正文");
     fireEvent.click(screen.getByRole("tab", { name: "事业职业" }));
@@ -135,12 +153,14 @@ describe("InsightPanel 命盘分析 + AI 对话", () => {
     expect(urls("/api/interpret")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: /让 AI 展开讲讲/ }));
     await screen.findByText("你好，世界");
+    expect(screen.getByRole("tab", { name: "问 AI" }).getAttribute("aria-selected")).toBe("true");
     const reqs = urls("/api/interpret");
     expect(reqs).toHaveLength(1);
     expect(reqs[0].body).toMatchObject({
       topic: "career",
       liunianYear: 2027,
-      view: "liunian",
+      view: "mingpan",
+      month: 1, leapMonth: false, day: 1, hour: 0,
       messages: [{ role: "user", content: "请在【事业职业】这部分解读的基础上，结合我的命盘展开讲讲。" }],
     });
     expect(reqs[0].body.birthInfo).toEqual(JSON.parse(JSON.stringify(chart.birthInfo)));
@@ -152,7 +172,8 @@ describe("InsightPanel 命盘分析 + AI 对话", () => {
     interpretReply = async () => sse([delta("前半段"), `data: ${JSON.stringify({ error: "interrupted" })}\n\n`]);
     mount();
     await screen.findByText("overview 的正文");
-    fireEvent.change(screen.getByPlaceholderText(/追问/), { target: { value: "今年如何？" } });
+    openAi();
+    fireEvent.change(screen.getByPlaceholderText(/追问/), { target: { value: "事业如何？" } });
     fireEvent.click(screen.getByRole("button", { name: "发送" }));
     await screen.findByText("解读中断，本次不计次数");
     expect(screen.getByText("前半段")).toBeTruthy();
@@ -166,7 +187,8 @@ describe("InsightPanel 命盘分析 + AI 对话", () => {
     interpretReply = async () => json(body, status);
     mount();
     await screen.findByText("overview 的正文");
-    fireEvent.change(screen.getByPlaceholderText(/追问/), { target: { value: "今年如何？" } });
+    openAi();
+    fireEvent.change(screen.getByPlaceholderText(/追问/), { target: { value: "事业如何？" } });
     fireEvent.click(screen.getByRole("button", { name: "发送" }));
     await screen.findByText(text);
   });
@@ -175,6 +197,7 @@ describe("InsightPanel 命盘分析 + AI 对话", () => {
     interpretReply = async () => sse([delta("正文\n\n<small>注：盘中没有某星。</small>"), "data: [DONE]\n\n"]);
     mount();
     await screen.findByText("overview 的正文");
+    openAi();
     fireEvent.change(screen.getByPlaceholderText(/追问/), { target: { value: "问" } });
     fireEvent.click(screen.getByRole("button", { name: "发送" }));
     const note = await screen.findByText("注：盘中没有某星。");
@@ -188,7 +211,7 @@ describe("InsightPanel 命盘分析 + AI 对话", () => {
     const label = (stars: string[]) => (stars.length ? stars.join(" ") : "空宫");
     expect(screen.getByText(`命宫 · ${label(majors("命宫"))}`)).toBeTruthy();
     expect(document.body.textContent).not.toContain("命宫宫");
-    r.rerender(<InsightPanel chart={chart} selectedPalace={palace("疾厄")} view="liunian" liunianYear={2027} />);
+    r.rerender(panel(palace("疾厄")));
     await screen.findByText("health 的正文");
     expect(screen.getByRole("heading", { name: "健康状况" })).toBeTruthy();
     expect(screen.getByText(`疾厄宫 · ${label(majors("疾厄"))}`)).toBeTruthy();
@@ -197,24 +220,54 @@ describe("InsightPanel 命盘分析 + AI 对话", () => {
   test("未提问时显示示例问题与剩余次数；点示例问题才请求 AI，之后示例问题收起", async () => {
     mount();
     await screen.findByText("overview 的正文");
+    openAi();
     expect(screen.getByText(/今日剩余 20 次/)).toBeTruthy();
     expect(urls("/api/interpret")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "2027 年整体运势怎么样？" }));
+    fireEvent.click(screen.getByRole("button", { name: "我适合什么样的工作？" }));
     await screen.findByText("你好，世界");
     const reqs = urls("/api/interpret");
     expect(reqs).toHaveLength(1);
-    expect(reqs[0].body.messages).toEqual([{ role: "user", content: "2027 年整体运势怎么样？" }]);
-    expect(screen.queryByRole("button", { name: "我适合什么样的工作？" })).toBeNull();
+    expect(reqs[0].body.messages).toEqual([{ role: "user", content: "我适合什么样的工作？" }]);
+    expect(screen.queryByRole("button", { name: "感情上要注意什么？" })).toBeNull();
+  });
+
+  test("流月视图：命盘分析默认是运限要点（不请求数据集），可切回本命分析", async () => {
+    const moment = { year: 2026, month: 3, leap: false, day: 15, hour: 6 };
+    render(panel(null, "liuyue", moment));
+    await screen.findByTestId("flow-highlights");
+    expect(screen.getByText(/流月命宫在/)).toBeTruthy();
+    expect(urls("/api/analysis")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "本命分析" }));
+    await screen.findByText("overview 的正文");
+    fireEvent.click(screen.getByRole("button", { name: "运限要点" }));
+    // 逐日一览：点一行切到该日流日
+    fireEvent.click(screen.getByRole("button", { name: /^初五/ }));
+    expect(timeChanges.at(-1)).toEqual(["liuri", { ...moment, day: 5 }]);
   });
 
   test("流月视图：示例问题按月份出，请求带上农历月日时", async () => {
     const moment = { year: 2026, month: 3, leap: false, day: 15, hour: 6 };
-    render(<InsightPanel chart={chart} selectedPalace={null} view="liuyue" liunianYear={2026} moment={moment} />);
-    await screen.findByText("overview 的正文");
+    render(panel(null, "liuyue", moment));
+    openAi();
     fireEvent.click(screen.getByRole("button", { name: "2026 年三月运势怎么样？" }));
     await screen.findByText("你好，世界");
     expect(urls("/api/interpret")[0].body).toMatchObject({
       view: "liuyue", liunianYear: 2026, month: 3, leapMonth: false, day: 15, hour: 6,
     });
+    expect(timeChanges).toHaveLength(0);
+  });
+
+  test("提问提到别的年份：命盘切到该流年，请求按新时间发，提问下方可「切回」", async () => {
+    render(panel(null, "liunian", { year: 2026, month: 3, leap: false, day: 15, hour: 6 }));
+    openAi();
+    fireEvent.change(screen.getByPlaceholderText(/追问/), { target: { value: "2028 年财运怎样？" } });
+    fireEvent.click(screen.getByRole("button", { name: "发送" }));
+    await screen.findByText("你好，世界");
+    expect(timeChanges[0][0]).toBe("liunian");
+    expect(timeChanges[0][1].year).toBe(2028);
+    expect(urls("/api/interpret")[0].body).toMatchObject({ view: "liunian", liunianYear: 2028 });
+    expect(screen.getByText(/命盘已切到 2028 流年/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "切回" }));
+    expect(timeChanges[1]).toEqual(["liunian", { year: 2026, month: 3, leap: false, day: 15, hour: 6 }]);
   });
 });

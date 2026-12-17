@@ -34,19 +34,23 @@ const stubRequire = (name: string) => {
   if (name === '@/components/TimeNav') return { default: TimeNav };
   if (name === '@/components/BirthForm') return { default: () => null };
   if (name === '@/lib/ziwei/algorithm') return { generateChart };
+  // 页面直接当函数调用，没有 React 调度器：登录状态与已存命盘用替身
+  if (name === '@/lib/client/useAuthState') return { useAuthState: () => ({ status: 'user', remaining: 20, limit: 20 }) };
+  if (name === '@/lib/client/savedCharts') return { useSavedCharts: () => ({ charts: [], consented: false, maxOther: 9, others: 0, loaded: true }) };
   return require(name);
 };
 new Function('require', 'exports', output)(stubRequire, exports);
 assert.ok(exports.default);
 const html = renderToStaticMarkup(exports.default());
-assert.equal((html.match(/>本命<\/button>/g) ?? []).length, 1,
-  'generated chart must expose exactly one natal/time navigation, owned by ChartBoard');
+assert.equal((html.match(/role="tablist" aria-label="运限"/g) ?? []).length, 1,
+  'generated chart must expose exactly one scenario/time navigation, owned by ChartBoard');
+assert.match(html, /aria-selected="true"[^>]*>(?:(?!<\/button>).)*流年/, '默认打开流年');
 const panelClass = html.match(/class="([^"]*card-glass[^"]*)"/g)?.find(x => x.includes('flex-col')) ?? '';
 // 桌面端面板绝对定位填满栅格这一格，高度跟随命盘；手机上随内容变高，对话历史自身限高滚动。
 assert.ok(panelClass.includes('lg:absolute') && panelClass.includes('lg:inset-0'), 'desktop panel must be bounded by the chart row');
 assert.ok(panelClass.includes('lg:min-h-0') && panelClass.includes('min-w-0'));
 assert.match(html, /class="relative min-w-0"/, 'panel must sit in a positioned grid cell');
-assert.match(html, /class="[^"]*max-h-\[65dvh\][^"]*overflow-y-auto/, 'mobile chat history must be viewport-bounded');
+assert.match(html, /class="[^"]*max-h-\[70dvh\][^"]*overflow-y-auto/, 'mobile chat history must be viewport-bounded');
 assert.match(html, /class="[^"]*overflow-y-auto[^"]*overscroll-contain[^"]*min-h-0/,
   'history must remain the scrollable flex child');
 assert.equal((html.match(/class="flex-shrink-0 /g) ?? []).length, 1,

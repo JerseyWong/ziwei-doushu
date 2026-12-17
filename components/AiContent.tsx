@@ -29,8 +29,25 @@ function sectionTitle(raw: string): string {
  * `* ` / `- ` / `+ ` 列表 → 「· 」项目；编号列表照原样；分隔线与表格分隔行 → 空行；
  * 独占一行的 `<small>…</small>`（服务器附加的星曜核对提醒）→ 小号注释，不露出标签。
  */
-export function AiContent({ text, streaming }: { text: string; streaming?: boolean }) {
+/** 正文里的小标题列表（阅读面板目录用），顺序与渲染出的 data-section 序号一致 */
+export function sectionTitles(text: string): string[] {
+  const out: string[] = [];
+  for (const raw of text.split('\n')) {
+    const m = raw.trim().match(SECTION) ?? raw.trim().match(MD_HEADING);
+    if (m) out.push(sectionTitle(m[1]));
+  }
+  return out;
+}
+
+const SIZES = {
+  md: { body: 'text-[15px] leading-[1.9]', head: 'text-[15px]' },
+  lg: { body: 'text-[16px] leading-[2]', head: 'text-[17px]' },
+} as const;
+
+export function AiContent({ text, streaming, size = 'md' }: { text: string; streaming?: boolean; size?: keyof typeof SIZES }) {
   const lines = text.split('\n');
+  const sz = SIZES[size];
+  let sectionIndex = 0;
   return (
     <div className="space-y-1">
       {lines.map((raw, i) => {
@@ -38,8 +55,8 @@ export function AiContent({ text, streaming }: { text: string; streaming?: boole
         const sectionMatch = line.match(SECTION) ?? line.match(MD_HEADING);
         if (sectionMatch) {
           return (
-            <div key={i} className="pt-4 pb-1 first:pt-0">
-              <span className="text-[13px] font-semibold tracking-wide" style={{ color: 'var(--ac)' }}>
+            <div key={i} className="pt-4 pb-1 first:pt-0 scroll-mt-3" data-section={sectionIndex++}>
+              <span className={`${sz.head} font-semibold tracking-wide`} style={{ color: 'var(--ac)' }}>
                 【{sectionTitle(sectionMatch[1])}】
               </span>
             </div>
@@ -49,14 +66,14 @@ export function AiContent({ text, streaming }: { text: string; streaming?: boole
         if (smallMatch) {
           return (
             <div key={i} className="pt-1">
-              <small className="text-[11px] leading-relaxed" style={{ color: 'var(--tx-3)' }}>{smallMatch[1]}</small>
+              <small className="text-[12px] leading-relaxed" style={{ color: 'var(--tx-3)' }}>{smallMatch[1]}</small>
             </div>
           );
         }
         if (line === '' || MD_RULE.test(line) || MD_TABLE_RULE.test(line)) return <div key={i} className="h-1" />;
         const bullet = line.match(MD_BULLET);
         return (
-          <div key={i} className="text-[13px] leading-[1.85]" style={{ color: 'var(--tx-2)' }}>
+          <div key={i} className={sz.body} style={{ color: 'var(--tx-2)' }}>
             {bullet ? ['· ', ...inline(bullet[1])] : inline(raw)}
           </div>
         );

@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { AiContent } from './AiContent';
+import Reader from './Reader';
+import { detectTimeTarget } from '@/lib/ziwei/timeRefs';
 import { readSse } from '@/lib/client/sse';
 import { CHART_LOGIN_URL, refreshQuota, savePendingChart } from '@/lib/client/useAuthState';
 import type { TopicKey } from '@/lib/ziwei/db-analysis';
@@ -16,6 +18,8 @@ interface Message {
   content: string;
   /** 流中途失败：保留已输出部分并提示不计次数 */
   interrupted?: boolean;
+  /** 这条提问让命盘自动切换了运限：说明与切回用的原时间 */
+  jump?: { label: string; prev: { view: YunxianView; moment: FlowMoment } };
 }
 
 type Notice = { text: string; login?: boolean };
@@ -25,9 +29,10 @@ export interface PendingQuestion { id: number; text: string }
 interface AiChatProps {
   birthInfo: BirthInfo;
   view: YunxianView;
-  liunianYear: number;
-  /** 命盘上选定的农历时刻；流月/流日/流时随请求发给服务器 */
-  moment?: FlowMoment;
+  /** 命盘上选定的农历时刻，随请求发给服务器 */
+  moment: FlowMoment;
+  /** 提问里识别到别的时间时，让命盘切过去（或点「切回」） */
+  onTimeJump?: (view: YunxianView, moment: FlowMoment) => void;
   topic: TopicKey;
   /** 外部（「让 AI 展开讲讲」）发来的问题；id 变化即发送一次 */
   pendingQuestion?: PendingQuestion | null;
@@ -38,17 +43,18 @@ interface AiChatProps {
 }
 
 /** 还没提问时给出的示例问题；点击即发送，计 1 次 */
-export function sampleQuestions(liunianYear: number, view: YunxianView = 'mingpan', moment?: FlowMoment): string[] {
-  const rest = ['我适合什么样的工作？', '感情上要注意什么？'];
-  const month = moment ? `${moment.year} 年${lunarMonthName(moment.month, moment.leap)}` : '';
-  if (moment && view === 'liuyue') return [`${month}运势怎么样？`, '这个月感情和人际要注意什么？', '这个月适合推进工作上的事吗？'];
-  if (moment && view === 'liuri') return [`${month}${lunarDayName(moment.day)}这天运势如何？`, '这天适合签约、出行吗？', rest[1]];
-  if (moment && view === 'liushi') {
-    return [`${lunarMonthName(moment.month, moment.leap)}${lunarDayName(moment.day)}${hourName(moment.hour)}适合办什么事？`, '这个时辰要避开什么？', rest[0]];
+export function sampleQuestions(view: YunxianView, moment: FlowMoment): string[] {
+  const y = moment.year;
+  const month = `${y} 年${lunarMonthName(moment.month, moment.leap)}`;
+  switch (view) {
+    case 'liuyue': return [`${month}运势怎么样？`, '这个月感情和人际要注意什么？', '这个月适合推进工作上的事吗？'];
+    case 'liuri': return [`${month}${lunarDayName(moment.day)}这天运势如何？`, '这天适合签约、出行吗？', '这天要避开什么？'];
+    case 'liushi': return [`${lunarMonthName(moment.month, moment.leap)}${lunarDayName(moment.day)}${hourName(moment.hour)}适合办什么事？`, '这个时辰要避开什么？'];
+    case 'xiaoxian': return [`${y} 年小限有什么影响？`, `${y} 年逐月运势怎么样？`, `${y} 年事业和财运如何？`];
+    case 'liunian': return [`${y} 年逐月运势怎么样？`, `${y} 年事业和财运如何？`, `${y} 年感情要注意什么？`];
+    case 'daxian': return ['这步大限整体走势怎么样？', '这十年事业上要注意什么？', '这十年感情和家庭要注意什么？'];
+    default: return ['我的性格优缺点是什么？', '我适合什么样的工作？', '感情上要注意什么？'];
   }
-  if (view === 'xiaoxian') return [`${liunianYear} 年小限有什么影响？`, ...rest];
-  if (view === 'daxian') return ['这步大限整体走势怎么样？', '这十年事业上要注意什么？', rest[1]];
-  return [`${liunianYear} 年整体运势怎么样？`, ...rest];
 }
 
 function noticeFor(status: number, reason: unknown): Notice {
@@ -98,7 +104,7 @@ function WaitingHint({ seconds, streaming }: { seconds: number; streaming: boole
 }
 
 /** AI 对话：每条提问计 1 次；对话只存在组件状态里，不写服务器。 */
-export default function AiChat({ birthInfo, view, liunianYear, moment, topic, pendingQuestion, remaining, onActiveChange }: AiChatProps) {
+export default function AiChat({ birthInfo, view, moment, onTimeJump, topic, pendingQuestion, remaining, onActiveChange }: AiChatProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -117,9 +123,19 @@ export default function AiChat({ birthInfo, view, liunianYear, moment, topic, pe
   // 离开页面时中止进行中的请求，服务器据此退还次数并解锁
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  const [reading, setReading] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState<Set<number>>(() => new Set());
+  const lastUserRef = useRef<HTMLDivElement>(null);
+
+  // 新提问：把这条提问滚到顶，之后回答从它下面展开，不跟着输出往下跳
+  const userCount = messages.filter(m => m.role === 'user').length;
   useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [messages, notice]);
+    const box = scrollRef.current, el = lastUserRef.current;
+    if (box && el) box.scrollTop = Math.max(0, el.offsetTop - 8); // 滚动区为 relative，offsetTop 即相对它
+  }, [userCount]);
+  useEffect(() => {
+    if (notice && scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [notice]);
 
   const updateLast = (patch: Partial<Message>) =>
     setMessages(prev => {
@@ -138,11 +154,19 @@ export default function AiChat({ birthInfo, view, liunianYear, moment, topic, pe
     setNotice(null);
     if (fromInput) setInput('');
 
+    // 提问里提到别的时间：命盘先切过去，本次请求就按切过去的时间带材料
+    const target = detectTimeTarget(text, { view, moment });
+    const time = target ? { view: target.view, moment: target.moment } : { view, moment };
+    if (target) onTimeJump?.(target.view, target.moment);
+
     const history = [...messagesRef.current, { role: 'user' as const, content: text }]
       .filter(m => m.content.trim() !== '')
       .slice(-MAX_HISTORY)
       .map(m => ({ role: m.role, content: m.content }));
-    setMessages(prev => [...prev, { role: 'user', content: text }]);
+    setMessages(prev => [...prev, {
+      role: 'user', content: text,
+      ...(target ? { jump: { label: target.label, prev: { view, moment } } } : {}),
+    }]);
 
     const ctrl = new AbortController();
     abortRef.current = ctrl;
@@ -152,8 +176,8 @@ export default function AiChat({ birthInfo, view, liunianYear, moment, topic, pe
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          birthInfo, messages: history, view, liunianYear, topic,
-          ...(moment ? { month: moment.month, leapMonth: moment.leap, day: moment.day, hour: moment.hour } : {}),
+          birthInfo, messages: history, view: time.view, liunianYear: time.moment.year, topic,
+          month: time.moment.month, leapMonth: time.moment.leap, day: time.moment.day, hour: time.moment.hour,
         }),
         signal: ctrl.signal,
       });
@@ -196,23 +220,27 @@ export default function AiChat({ birthInfo, view, liunianYear, moment, topic, pe
     if (pendingQuestion) void sendRef.current(pendingQuestion.text, false);
   }, [pendingQuestion?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const lastUserIdx = messages.map(m => m.role).lastIndexOf('user');
+  const readingMsg = reading !== null ? messages[reading] : null;
+  const questionOf = (i: number) => (messages[i - 1]?.role === 'user' ? messages[i - 1].content : '');
+
   return (
-    <div className={`${active ? 'lg:flex-1' : ''} flex flex-col lg:min-h-0`}>
+    <div className="flex-1 flex flex-col min-h-0">
       <div className="shrink-0 px-4 pt-3 flex items-center gap-1.5 text-[11px] tracking-widest" style={{ color: 'var(--tx-3)' }}>
         <span style={{ color: 'var(--ac)' }}>✦</span>问 AI
         {typeof remaining === 'number' && (
-          <span className="ml-auto tracking-normal text-[10px]">今日剩余 {remaining} 次 · 每条提问计 1 次</span>
+          <span className="ml-auto tracking-normal text-[11px]">今日剩余 {remaining} 次 · 每条提问计 1 次</span>
         )}
       </div>
-      <div ref={scrollRef} className={`${active ? 'lg:flex-1' : ''} max-h-[65dvh] lg:max-h-none overflow-y-auto overscroll-contain px-4 py-3 space-y-4 min-h-0`}>
+      <div ref={scrollRef} className="relative flex-1 max-h-[70dvh] lg:max-h-none overflow-y-auto overscroll-contain px-4 py-3 space-y-4 min-h-0">
         {!active && (
           <div className="flex flex-wrap gap-1.5">
-            {sampleQuestions(liunianYear, view, moment).map(q => (
+            {sampleQuestions(view, moment).map(q => (
               <button
                 key={q}
                 type="button"
                 onClick={() => void send(q, false)}
-                className="px-2.5 py-1.5 rounded-full text-[12px] transition-opacity hover:opacity-80"
+                className="px-3 py-1.5 rounded-full text-[13px] transition-opacity hover:opacity-80"
                 style={{ background: 'var(--bg-card)', border: '1px solid var(--bdr)', color: 'var(--tx-2)' }}
               >
                 {q}
@@ -224,27 +252,68 @@ export default function AiChat({ birthInfo, view, liunianYear, moment, topic, pe
         {messages.map((msg, i) => {
           if (msg.role === 'user') {
             return (
-              <div key={i} className="flex justify-end">
-                <div
-                  className="max-w-[85%] rounded-xl px-3 py-2 text-[13px] whitespace-pre-wrap"
-                  style={{ background: 'var(--ac-bg)', border: '1px solid var(--ac-bdr)', color: 'var(--ac)' }}
-                >
-                  {msg.content}
+              <div key={i} ref={i === lastUserIdx ? lastUserRef : undefined}>
+                <div className="flex justify-end">
+                  <div
+                    className="max-w-[85%] rounded-xl px-3 py-2 text-[14px] whitespace-pre-wrap"
+                    style={{ background: 'var(--ac-bg)', border: '1px solid var(--ac-bdr)', color: 'var(--ac)' }}
+                  >
+                    {msg.content}
+                  </div>
                 </div>
+                {msg.jump && (
+                  <p className="mt-1 text-right text-[11px]" style={{ color: 'var(--tx-3)' }}>
+                    命盘已切到 {msg.jump.label}
+                    <button
+                      type="button"
+                      onClick={() => onTimeJump?.(msg.jump!.prev.view, msg.jump!.prev.moment)}
+                      className="ml-1.5 underline"
+                      style={{ color: 'var(--ac)' }}
+                    >
+                      切回
+                    </button>
+                  </p>
+                )}
               </div>
             );
           }
           const isLast = i === messages.length - 1;
+          const collapsed = i < lastUserIdx && !expanded.has(i);
+          const toggle = () => setExpanded(prev => {
+            const next = new Set(prev);
+            if (next.has(i)) next.delete(i); else next.add(i);
+            return next;
+          });
           return (
             <div key={i}>
-              <div className="text-[10px] tracking-widest mb-2 flex items-center gap-1.5" style={{ color: 'var(--tx-3)' }}>
+              <div className="text-[11px] tracking-widest mb-2 flex items-center gap-1.5" style={{ color: 'var(--tx-3)' }}>
                 <span style={{ color: 'var(--ac)', opacity: 0.4 }}>✦</span>
                 AI 解读
+                <span className="ml-auto flex gap-1.5 tracking-normal">
+                  {i < lastUserIdx && (
+                    <button type="button" onClick={toggle} aria-expanded={!collapsed} className="px-2 py-0.5 rounded-md" style={{ border: '1px solid var(--bdr)', color: 'var(--tx-2)' }}>
+                      {collapsed ? '展开' : '收起'}
+                    </button>
+                  )}
+                  {msg.content && !(loading && isLast) && (
+                    <button type="button" onClick={() => setReading(i)} aria-haspopup="dialog" className="px-2 py-0.5 rounded-md" style={{ border: '1px solid var(--bdr)', color: 'var(--tx-2)' }}>
+                      ⤢ 展开阅读
+                    </button>
+                  )}
+                </span>
               </div>
-              {msg.content && <AiContent text={msg.content} streaming={loading && isLast} />}
-              {loading && isLast && <WaitingHint seconds={seconds} streaming={!!msg.content} />}
+              {collapsed ? (
+                <button type="button" onClick={toggle} className="text-[13px] text-left line-clamp-2" style={{ color: 'var(--tx-3)' }}>
+                  {msg.content.replace(/\*\*|【|】/g, '').slice(0, 80)}…
+                </button>
+              ) : (
+                <>
+                  {msg.content && <AiContent text={msg.content} streaming={loading && isLast} />}
+                  {loading && isLast && <WaitingHint seconds={seconds} streaming={!!msg.content} />}
+                </>
+              )}
               {msg.interrupted && (
-                <p className="mt-1 text-[11px]" style={{ color: 'var(--ji)' }}>解读中断，本次不计次数</p>
+                <p className="mt-1 text-[12px]" style={{ color: 'var(--ji)' }}>解读中断，本次不计次数</p>
               )}
             </div>
           );
@@ -283,7 +352,7 @@ export default function AiChat({ birthInfo, view, liunianYear, moment, topic, pe
             }}
             placeholder="继续追问，如：今年适合换工作吗？"
             disabled={loading}
-            className="flex-1 min-w-0 rounded-lg px-3 py-2.5 text-[13px] focus:outline-none transition-colors"
+            className="flex-1 min-w-0 rounded-lg px-3 py-2.5 text-[14px] focus:outline-none transition-colors"
             style={{ background: 'var(--bg-card)', border: '1px solid var(--bdr)', color: 'var(--tx-1)' }}
           />
           <button
@@ -298,6 +367,15 @@ export default function AiChat({ birthInfo, view, liunianYear, moment, topic, pe
           </button>
         </div>
       </div>
+      {readingMsg && (
+        <Reader
+          open
+          onClose={() => setReading(null)}
+          title="AI 解读"
+          subtitle={questionOf(reading!)}
+          text={readingMsg.content}
+        />
+      )}
     </div>
   );
 }
