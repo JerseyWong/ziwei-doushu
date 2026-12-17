@@ -1,6 +1,6 @@
 import { eq, gte, inArray, lte, and, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { allowlist, dailyUsage, globalUsage, sessions, users } from "@/db/schema";
+import { allowlist, dailyUsage, globalUsage, savedCharts, sessions, users } from "@/db/schema";
 import { isAdmin, normalizeEmail } from "@/lib/server/allowlist";
 import { shanghaiDay } from "@/lib/server/time";
 
@@ -41,6 +41,8 @@ export async function removeAllowlist(db: Db, email: string, adminEmails = ""): 
   await db.transaction(async (tx) => {
     await tx.delete(allowlist).where(eq(allowlist.email, e));
     await signOutEverywhere(tx as unknown as Db, eq(users.email, e));
+    const rows = await tx.select({ id: users.id }).from(users).where(eq(users.email, e));
+    if (rows.length) await tx.delete(savedCharts).where(inArray(savedCharts.userId, rows.map((r) => r.id)));
   });
 }
 
@@ -65,7 +67,10 @@ export async function setUserStatus(
   if (status === "disabled" && isAdmin(rows[0].email ?? "", adminEmails)) throw new AdminError("admin_protected");
   await db.transaction(async (tx) => {
     await tx.update(users).set({ status }).where(eq(users.id, userId));
-    if (status === "disabled") await tx.delete(sessions).where(eq(sessions.userId, userId));
+    if (status === "disabled") {
+      await tx.delete(sessions).where(eq(sessions.userId, userId));
+      await tx.delete(savedCharts).where(eq(savedCharts.userId, userId));
+    }
   });
 }
 

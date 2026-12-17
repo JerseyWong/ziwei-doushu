@@ -18,7 +18,7 @@ export default async function PrivacyPage() {
       </header>
       <main style={{ maxWidth: 800, margin: '0 auto', padding: '60px 24px 80px', color: 'var(--tx-1)', lineHeight: 1.8 }}>
         <h1 style={{ fontSize: 28, fontWeight: 600, marginBottom: 8 }}>隐私政策</h1>
-        <p style={{ fontSize: 12, color: 'var(--tx-3)', marginBottom: 32 }}>最后更新：2026年12月</p>
+        <p style={{ fontSize: 12, color: 'var(--tx-3)', marginBottom: 32 }}>最后更新：2026-12-18</p>
 
       <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>1. 我们保存什么</h2>
       <p>本站用<strong>邮箱</strong>登录（邮箱里的一次性登录链接，没有密码，也无需提供其他账号信息）。服务器上保存以下信息：</p>
@@ -28,12 +28,13 @@ export default async function PrivacyPage() {
         <li><strong>一次性登录令牌</strong>：只保存其哈希值，1 小时后失效</li>
         <li><strong>登录记录</strong>：登录请求的邮箱、IP 地址与时间，用于防刷；超过约 1 天的记录每天删除</li>
         <li><strong>用量次数</strong>：你每天（按北京时间日期）用了几次 AI 对话，以及全站每天的总次数</li>
+        <li><strong>保存的命盘（可选）</strong>：仅在你主动保存并勾选同意后，才保存你起的称呼与排盘所需的出生信息（公历出生日期、时辰、性别、闰月口径、出生省市），每人最多 1 张本命盘与 9 张常用盘；可随时在排盘页删除；账号被停用或移出白名单时一并删除；不用于其他用途，不提供给第三方</li>
         <li><strong>进行中标记</strong>：AI 正在回答时的一条临时标记，用于防止同时发起多条，回答结束即删除</li>
       </ul>
       <p>此外，每次 AI 调用是否成功、错误类别、耗时和用掉的 token 数会被记录用于运维；<strong>不记录你的提问内容、AI 回答内容和出生信息</strong>，也不记录模型服务或邮件服务返回的错误原文。</p>
 
       <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>2. 出生信息</h2>
-      <p>出生信息只在你发起命盘分析或 AI 对话的那一次请求里使用，用完即丢，<strong>服务器不保存</strong>。为方便使用，点登录前会把当前命盘的出生信息暂存在你自己的浏览器里，登录回来恢复命盘后即删除，不会上传到服务器长期保留。</p>
+      <p>未保存的命盘仍是用完即丢：出生信息只在你发起命盘分析或 AI 对话的那一次请求里使用，<strong>服务器不保存</strong>。为方便使用，点登录前会把当前命盘的出生信息暂存在你自己的浏览器里，登录回来恢复命盘后即删除，不会上传到服务器长期保留。你主动保存的命盘按第 1 条处理。AI 调用与运维日志仍<strong>不记录出生信息</strong>。</p>
 
       <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>3. 对话记录</h2>
       <p>你与 AI 的对话只在当前页面里显示，<strong>刷新或离开页面即清空</strong>；服务器不保存对话记录，浏览器里也不留存。</p>
@@ -61,6 +62,7 @@ export default async function PrivacyPage() {
       <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>8. 你的权利</h2>
       <ul style={{ paddingLeft: 24 }}>
         <li><strong>删除</strong>：可发邮件联系站长{email ? <>（<a href={`mailto:${email}`} style={{ color: 'var(--ac)' }}>{email}</a>）</> : ''}删除你的邮箱、账号与用量记录</li>
+        <li><strong>删除已保存的命盘</strong>：可在排盘页自行删除任意一张已保存的命盘</li>
         <li><strong>清除本地数据</strong>：在浏览器里清除本站数据，即可删除暂存的出生信息、排盘设置和主题偏好</li>
       </ul>
 
