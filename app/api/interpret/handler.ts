@@ -4,6 +4,7 @@ import { readTopic } from "@/lib/dataset/read";
 import { birthInfoSchema, chartFromBirthInfo } from "@/lib/server/birth";
 import { badRequest, chatResponse, MAX_MESSAGE_CHARS, readJson, unauthorized, type ChatRouteDeps } from "@/lib/server/chat";
 import { buildMaterial, buildSystemPrompt } from "@/lib/server/grounding/prompt";
+import { extraYearsFor } from "@/lib/server/grounding/years";
 import { shanghaiDay } from "@/lib/server/time";
 import type { TopicKey } from "@/lib/ziwei/db-analysis";
 import type { YunxianView } from "@/lib/ziwei/yunxian-context";
@@ -76,7 +77,16 @@ export async function handleInterpret(req: Request, deps: ChatRouteDeps): Promis
   const moment = month !== undefined && day !== undefined && hour !== undefined
     ? normalizeMoment({ year: liunianYear, month, leap: leapMonth ?? false, day, hour })
     : undefined;
-  const material = buildMaterial({ chart, view, liunianYear, moment, datasetTexts: await datasetTexts(deps, birthInfo, topic) });
+  const extraYears = extraYearsFor({
+    messages,
+    currentYear: Number(shanghaiDay(now).slice(0, 4)),
+    selectedYear: liunianYear,
+    view,
+    birthLunarYear: chart.lunarInfo.lunarYear,
+  });
+  const material = buildMaterial({
+    chart, view, liunianYear, moment, extraYears, datasetTexts: await datasetTexts(deps, birthInfo, topic),
+  });
 
   return chatResponse(req, deps, user, now, {
     route: "interpret",
