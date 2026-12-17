@@ -41,6 +41,10 @@ for (const k of ['30 天', '1 小时', '约 1 天', '哈希', '刷新或离开�
 for (const word of ['只保存三类', '定期清理', '清除浏览器数据后就看不到', '每天最多 500 次']) {
   assert.ok(!privacy.includes(word), `隐私页不应含「${word}」`);
 }
+for (const k of ['保存的命盘（可选）', '勾选同意', '1 张本命盘与 9 张常用盘', '公历出生日期', '出生省市', '移出白名单', '在排盘页自行删除', '未保存的命盘仍是用完即丢', '2026-12-18']) {
+  assert.ok(privacy.includes(k), `隐私页应含「${k}」`);
+}
+assert.ok(!privacy.includes('用完即丢，<strong>服务器不保存</strong>。为方便'), '隐私页第 2 节不应再绝对地说出生信息一律不保存');
 assert.ok(!/本地存储保存[^。]*对话记录/.test(privacy), '隐私页不应说对话记录存在本地存储');
 assert.ok(!terms.includes('每天最多 500 次'), '条款页不应写死全站 500 次');
 

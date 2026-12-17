@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { ZiweiChart, Palace, Star } from '@/lib/ziwei/types';
 import type { YunxianView } from '@/lib/ziwei/yunxian-context';
@@ -7,14 +7,17 @@ import { BRANCHES, STEMS } from '@/lib/ziwei/constants';
 import { boshiShenName, jiangQianShenName, suiQianShenName } from '@/lib/ziwei/shier-shen';
 import PalaceCell from './PalaceCell';
 import TimeNav from './TimeNav';
-import { flowLayer, flowPalaceShort, liuNianBranch, momentFromDate, VIEW_MING_LABEL, type FlowMoment } from '@/lib/ziwei/flow';
+import { flowLayer, flowPalaceShort, liuNianBranch, VIEW_MING_LABEL, type FlowMoment } from '@/lib/ziwei/flow';
 
 interface ChartBoardProps {
   chart: ZiweiChart;
   onStarSelect?: (star: Star, palace: Palace) => void;
   onPalaceSelect?: (palace: Palace) => void;
   onSiHuaClick?: (starName: string, siHua: string, view: YunxianView) => void;
-  onTimeChange?: (view: YunxianView, moment: FlowMoment) => void;
+  /** 当前运限层与时刻（由排盘页持有） */
+  view: YunxianView;
+  moment: FlowMoment;
+  onTimeChange: (view: YunxianView, moment: FlowMoment) => void;
 }
 
 const BRANCH_GRID_POS: Record<number, [number, number]> = {
@@ -56,17 +59,8 @@ function getSanFangSiZheng(branch: number): [number, number, number, number] {
 
 const ANIMATION_ORDER = [5, 6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4];
 
-export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHuaClick, onTimeChange }: ChartBoardProps) {
+export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHuaClick, view: timeView, moment, onTimeChange }: ChartBoardProps) {
   const [selectedBranch, setSelectedBranch] = useState<number | null>(null);
-  const [timeView, setTimeView] = useState<YunxianView>('mingpan');
-  // 全页唯一的农历时刻（默认此刻），各档运限都按它取值
-  const [moment, setMoment] = useState<FlowMoment>(() => momentFromDate());
-
-  const onTimeChangeRef = useRef(onTimeChange);
-  onTimeChangeRef.current = onTimeChange;
-  useEffect(() => {
-    onTimeChangeRef.current?.(timeView, moment);
-  }, [timeView, moment]);
 
   const palaceMap: Record<number, Palace> = {};
   chart.palaces.forEach(p => { palaceMap[p.branch] = p; });
@@ -103,9 +97,7 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
         view={timeView}
         moment={moment}
         layer={layer}
-        onViewChange={setTimeView}
-        onMomentChange={setMoment}
-        onNow={() => setMoment(momentFromDate())}
+        onChange={onTimeChange}
       />
 
       {/* 命盘标题 */}

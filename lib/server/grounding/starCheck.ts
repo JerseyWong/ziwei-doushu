@@ -75,6 +75,8 @@ export function checkStars(answer: string, chart: ZiweiChart): StarMismatch[] {
       const near = [...palaces].sort((a, b) => dist(a) - dist(b) || a.start - b.start)[0];
       const between = clause.slice(Math.min(near.end, s.end), Math.max(near.start, s.start));
       if (NOT_SITTING.test(between)) continue;
+      // 宫名与星之间隔着另一句四化（如「官禄宫自化忌与太阴化忌」），宫名属于前一句，不算此星坐该宫
+      if (/化[禄权科忌]/.test(between)) continue;
       const key = `${s.name}|${near.name}`;
       if (seen.has(key)) continue;
       seen.add(key);

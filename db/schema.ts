@@ -1,10 +1,15 @@
+import { sql } from "drizzle-orm";
 import {
+  boolean,
+  index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   serial,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 type AdapterAccountType = "oauth" | "oidc" | "email" | "webauthn";
@@ -20,6 +25,8 @@ export const users = pgTable("user", {
   image: text("image"),
   status: text("status").$type<"active" | "disabled">().notNull().default("active"),
   dailyLimit: integer("dailyLimit"),
+  /** 用户同意保存命盘的时间；空表示尚未同意。 */
+  chartSaveConsentAt: timestamp("chartSaveConsentAt", { withTimezone: true }),
 });
 
 export const accounts = pgTable(
@@ -100,3 +107,25 @@ export const aiLock = pgTable("ai_lock", {
     .references(() => users.id, { onDelete: "cascade" }),
   lockedAt: timestamp("lockedAt", { withTimezone: true }).notNull(),
 });
+
+/** 用户主动保存的命盘：每人至多 1 张本命盘（is_self）加若干常用盘。 */
+export const savedCharts = pgTable(
+  "saved_chart",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    isSelf: boolean("is_self").notNull().default(false),
+    birth: jsonb("birth").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("saved_chart_user_idx").on(t.userId),
+    uniqueIndex("saved_chart_one_self_idx").on(t.userId).where(sql`${t.isSelf}`),
+  ],
+);

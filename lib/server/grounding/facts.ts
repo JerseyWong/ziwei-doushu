@@ -283,6 +283,23 @@ function flowSections(chart: ZiweiChart, view: YunxianView, year: number, moment
   return lines;
 }
 
+/**
+ * 提问里提到、但当前所选运限没有覆盖的年份：每年给出流年、小限（含大限）十二宫与四化，以及全年逐月流月总览。
+ */
+export function extraYearSections(chart: ZiweiChart, years: number[]): string {
+  const out: string[] = [];
+  for (const y of years) {
+    const m: FlowMoment = { year: y, month: 1, leap: false, day: 1, hour: 0 };
+    out.push(`〔${y} 年（${yearStemBranch(y)}）〕`);
+    for (const v of LAYERS_FOR.liunian) {
+      const layer = flowLayer(chart, v, m);
+      if (layer) out.push(...layerBlock(chart, layer));
+    }
+    out.push(...overviewLines(chart, "liunian", m), "");
+  }
+  return out.join("\n").trimEnd();
+}
+
 /** 盘面事实：全部来自 generateChart 结果，不含任何解读。 */
 export function chartFacts(chart: ZiweiChart, opts: { view: YunxianView; liunianYear: number; moment?: FlowMoment }): string {
   return [

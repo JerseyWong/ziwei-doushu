@@ -89,7 +89,9 @@ assert.equal(boshiShenName(chart.lunarInfo.yearStem, 'male', 9), '力士', '庚�
 assert.equal(boshiShenName(chart.lunarInfo.yearStem, 'male', 6), '伏兵', '庚年阳男午宫应为伏兵');
 
 // ChartBoard 必须在展示层把同一组本命数据传给 PalaceCell，而不是依赖 Palace 新字段。
-const boardHtml = renderToStaticMarkup(React.createElement(ChartBoard, { chart }));
+const boardHtml = renderToStaticMarkup(React.createElement(ChartBoard, {
+  chart, view: 'mingpan', moment: { year: 2026, month: 1, leap: false, day: 1, hour: 0 }, onTimeChange: () => {},
+}));
 assert.match(boardHtml, /data-shier-shen="boshi"[^>]*>伏兵<\/span><span data-shier-shen="jiangQian">将星<\/span><span data-shier-shen="suiQian">岁建<\/span>/,
   'ChartBoard 应在午宫依次渲染伏兵、将星、岁建');
 

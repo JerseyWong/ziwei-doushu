@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { AiContent } from './AiContent';
+import Reader from './Reader';
 import { TopicIcon } from './ZiweiDecor';
 import { refreshQuota } from '@/lib/client/useAuthState';
 import { TOPIC_LABEL, type TopicKey } from '@/lib/ziwei/db-analysis';
@@ -60,6 +61,7 @@ export default function AnalysisPanel({ birthInfo, heading, topic, onTopicChange
   }, [key, retryNonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const current = results[key];
+  const [reading, setReading] = useState(false);
 
   return (
     <div className="flex flex-col lg:min-h-0 lg:h-full">
@@ -81,7 +83,7 @@ export default function AnalysisPanel({ birthInfo, heading, topic, onTopicChange
               role="tab"
               aria-selected={active}
               onClick={() => onTopicChange(k)}
-              className="inline-flex items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-medium rounded-lg whitespace-nowrap transition-colors duration-150 hover:opacity-90"
+              className="inline-flex items-center justify-center gap-1 px-1 py-1.5 text-[12px] font-medium rounded-lg whitespace-nowrap transition-colors duration-150 hover:opacity-90"
               style={{
                 background: active ? 'var(--ac-bg)' : 'var(--bg-card)',
                 border: `1px solid ${active ? 'var(--ac-bdr)' : 'var(--bdr)'}`,
@@ -96,13 +98,27 @@ export default function AnalysisPanel({ birthInfo, heading, topic, onTopicChange
       </div>
 
       <div className="shrink-0 mx-4 pt-3 pb-2 flex items-baseline gap-2 flex-wrap" style={{ borderTop: '1px solid var(--bdr)' }}>
-        <h3 className="text-[15px] font-semibold" style={{ color: 'var(--tx-1)' }}>{TOPIC_LABEL[topic]}</h3>
+        <h3 className="text-[16px] font-semibold" style={{ color: 'var(--tx-1)' }}>{TOPIC_LABEL[topic]}</h3>
         {heading && (
           <span className="text-[11px]" style={{ color: 'var(--tx-3)' }}>
             {heading.palace.endsWith('宫') ? heading.palace : `${heading.palace}宫`} · {heading.stars.length ? heading.stars.join(' ') : '空宫'}
           </span>
         )}
+        {current?.kind === 'found' && (
+          <button
+            type="button"
+            onClick={() => setReading(true)}
+            aria-haspopup="dialog"
+            className="ml-auto text-[12px] px-2 py-0.5 rounded-md"
+            style={{ border: '1px solid var(--bdr)', color: 'var(--tx-2)' }}
+          >
+            ⤢ 展开阅读
+          </button>
+        )}
       </div>
+      {current?.kind === 'found' && (
+        <Reader open={reading} onClose={() => setReading(false)} title={TOPIC_LABEL[topic]} subtitle={heading ? `${heading.palace.endsWith('宫') ? heading.palace : `${heading.palace}宫`} · ${heading.stars.join(' ') || '空宫'}` : undefined} text={current.text} />
+      )}
 
       <div role="tabpanel" aria-label={TOPIC_LABEL[topic]} className="lg:flex-1 lg:overflow-y-auto overscroll-contain px-4 pt-1 pb-3 lg:min-h-0">
         {!current && (
@@ -114,7 +130,7 @@ export default function AnalysisPanel({ birthInfo, heading, topic, onTopicChange
             <button
               type="button"
               onClick={() => onAskAi(`请在【${TOPIC_LABEL[topic]}】这部分解读的基础上，结合我的命盘展开讲讲。`)}
-              className="mt-4 px-3.5 py-2 rounded-lg text-[12px] font-medium"
+              className="mt-4 px-3.5 py-2 rounded-lg text-[13px] font-medium"
               style={{ background: 'var(--ac-bg)', border: '1px solid var(--ac-bdr)', color: 'var(--ac)' }}
             >
               ✦ 让 AI 展开讲讲（计 1 次）

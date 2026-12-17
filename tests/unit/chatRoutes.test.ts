@@ -153,6 +153,17 @@ describe("POST /api/interpret", () => {
     expect(calls[0].messages.at(-1)).toEqual({ role: "user", content: "我的事业如何" });
   });
 
+  test("提问提到的其他年份自动附上流年与逐月材料", async () => {
+    await login();
+    const res = await interpret({ ...valid, view: "liunian", liunianYear: 2026, messages: [{ role: "user", content: "2027年每个月的事业情况" }] });
+    expect(res.status).toBe(200);
+    await res.text();
+    const material = calls[0].messages[0].content;
+    expect(material).toContain("【提问涉及的其他年份】");
+    expect(material).toContain("2027 年逐月流月总览");
+    expect(material).not.toContain("2026 年（丙午）〕");
+  });
+
   test("流月：带农历月日时，材料含该月命宫与四化；不存在的闰月回落正常月", async () => {
     await login();
     const res = await interpret({ ...valid, view: "liuyue", liunianYear: 2026, month: 6, leapMonth: true, day: 30, hour: 6 });

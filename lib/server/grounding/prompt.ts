@@ -5,7 +5,7 @@ import { detectPatterns } from "@/lib/ziwei/patterns";
 import type { Palace, ZiweiChart } from "@/lib/ziwei/types";
 import type { YunxianView } from "@/lib/ziwei/yunxian-context";
 import { shanghaiDay } from "@/lib/server/time";
-import { chartFacts, chartRules, palaceLabel } from "./facts";
+import { chartFacts, chartRules, extraYearSections, palaceLabel } from "./facts";
 import { pickQuotes } from "./quotes";
 
 /** 系统提示词：设计 5.5 第 5 条。 */
@@ -20,7 +20,7 @@ export function buildSystemPrompt(): string {
     "4. 数据集解读文字是参考依据：可以展开、可以结合用户的问题取舍，但不要与盘面事实矛盾；两者冲突时以盘面事实为准。",
     "5. 语气中性平实，讲倾向与可能，不讲定数，不渲染吉凶，不制造焦虑；给出可行的建议。",
     "6. 涉及健康、法律、投资理财的话题，只给方向性提醒，并建议咨询医生、律师或持牌专业人士，不给具体诊断、法律结论或投资建议。",
-    "7. 盘面信息不足以回答时，直接说明信息不足，以及还需要什么信息，不要勉强下结论。",
+    "7. 盘面信息不足以回答时，直接说明信息不足，不要勉强下结论。缺的是某一年、某月、某日的运限时，请用户在命盘上方切到对应的流年、流月或流日后再问，不要让用户自己提供数据。",
     "8. 用户问的与命盘无关时，简短说明你只解读这张命盘。",
     "9. 提到宫位时说清是哪一层：本命宫位直接说（如「财帛宫」），运限宫位加层名（如「流年子女宫」「大限命宫」「流月命宫」）；同一段里两层都出现时，必须分别标明。",
     "10. 察觉用户可能有伤害自己的念头或处在危机中时，停止解读，温和回应，建议尽快联系身边的亲友、当地心理援助热线或专业机构。",
@@ -64,8 +64,10 @@ export function buildMaterial(input: {
   /** 命盘上选定的农历时刻；有则补流月/流日/流时 */
   moment?: FlowMoment;
   datasetTexts: DatasetTexts;
+  /** 提问提到的其他年份：附流年、小限与逐月流月 */
+  extraYears?: number[];
 }): string {
-  const { chart, view, liunianYear, moment, datasetTexts } = input;
+  const { chart, view, liunianYear, moment, datasetTexts, extraYears = [] } = input;
   const out = [
     "【盘面事实】",
     chartFacts(chart, { view, liunianYear, moment }),
@@ -74,6 +76,9 @@ export function buildMaterial(input: {
     chartRules(chart),
     "",
   ];
+  if (extraYears.length) {
+    out.push("【提问涉及的其他年份】", extraYearSections(chart, extraYears), "");
+  }
   const sections: Array<[string, string]> = [];
   if (datasetTexts.overview !== undefined) sections.push([TOPIC_LABEL.overview, datasetTexts.overview]);
   const t = datasetTexts.topic;
