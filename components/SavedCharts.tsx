@@ -173,7 +173,8 @@ function SaveDialog({ open, onClose, store, birth, defaultLabel }: {
           </label>
         )}
         {full && <p style={{ color: 'var(--ji)' }}>常用盘已满 {store.maxOther} 张，请先在「我的命盘」里删除一张。</p>}
-        {error && <p role="alert" style={{ color: 'var(--ji)' }}>{error}</p>}
+        {/* 提示位置常驻（无提示时不可见），出现提示时按钮不移位 */}
+        <p role="alert" className="min-h-[1.5em]" style={{ color: 'var(--ji)', visibility: error ? 'visible' : 'hidden' }}>{error}</p>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className={btn} style={plain}>取消</button>
           <button type="submit" disabled={busy || full} className={`${btn} disabled:opacity-40`} style={accent}>{busy ? '保存中…' : '保存'}</button>
