@@ -49,7 +49,7 @@ assert.match(layout, /process\.env\.NEXT_PUBLIC_BING_VERIFICATION/);
 
 assert.ok(!/DEEPSEEK|MIMO|AI_PROVIDER/.test(envExample), '.env.example 不应再有 DeepSeek 一组');
 for (const k of ['DATABASE_URL', 'DATASET_DATABASE_URL', 'AUTH_SECRET', 'AUTH_RESEND_KEY', 'EMAIL_FROM', 'GEMINI_API_KEY',
-  'AI_MODEL=gemini-3.8-flash', 'AI_MAX_OUTPUT_TOKENS=6144', 'AI_THINKING_LEVEL=high', 'DAILY_MESSAGE_LIMIT=20',
+  'AI_MODEL=gemini-3.8-flash', 'AI_MAX_OUTPUT_TOKENS=8192', 'AI_THINKING_LEVEL=high', 'DAILY_MESSAGE_LIMIT=20',
   'GLOBAL_DAILY_LIMIT=500', 'ADMIN_EMAILS', 'CRON_SECRET', 'NEXT_PUBLIC_SITE_URL=https://ziwei.jerseywang.tech',
   '\nSITE_URL=https://ziwei.jerseywang.tech']) {
   assert.ok(envExample.includes(k), `.env.example 应含 ${k}`);

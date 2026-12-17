@@ -60,11 +60,50 @@ function noticeFor(status: number, reason: unknown): Notice {
   return { text: '请求失败，请稍后重试' };
 }
 
+/** 每秒刷新的已等待秒数 */
+function useElapsed(startedAt: number | null): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (startedAt === null) return;
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [startedAt]);
+  return startedAt === null ? 0 : Math.max(0, Math.floor((now - startedAt) / 1000));
+}
+
+/** 等待与输出时的进度提示：阶段 + 已等待秒数 */
+function WaitingHint({ seconds, streaming }: { seconds: number; streaming: boolean }) {
+  if (streaming) {
+    return (
+      <p data-testid="ai-progress" className="mt-2 text-[11px] animate-pulse" style={{ color: 'var(--tx-3)' }}>
+        正在输出… 已用 {seconds} 秒
+      </p>
+    );
+  }
+  const stage = seconds < 4 ? '正在整理盘面与运限材料' : 'AI 正在推演';
+  return (
+    <div data-testid="ai-progress" className="rounded-lg px-3 py-2 text-[12px]" style={{ background: 'var(--bg-card)', border: '1px solid var(--bdr)', color: 'var(--tx-2)' }}>
+      <p className="flex items-center gap-2">
+        <span className="inline-block w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: 'var(--ac)' }} />
+        {stage}… <span style={{ color: 'var(--tx-3)' }}>已等待 {seconds} 秒</span>
+      </p>
+      {seconds >= 4 && (
+        <p className="mt-1 text-[11px]" style={{ color: 'var(--tx-3)' }}>
+          先推演再作答，开始出字前需要一些时间；逐月、逐年这类问题通常要 20–40 秒。
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** AI 对话：每条提问计 1 次；对话只存在组件状态里，不写服务器。 */
 export default function AiChat({ birthInfo, view, liunianYear, moment, topic, pendingQuestion, remaining, onActiveChange }: AiChatProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const seconds = useElapsed(startedAt);
   const [notice, setNotice] = useState<Notice | null>(null);
   const messagesRef = useRef<Message[]>([]);
   messagesRef.current = messages;
@@ -95,6 +134,7 @@ export default function AiChat({ birthInfo, view, liunianYear, moment, topic, pe
     if (loadingRef.current) { setNotice({ text: '上一条还在回答中' }); return; }
     loadingRef.current = true;
     setLoading(true);
+    setStartedAt(Date.now());
     setNotice(null);
     if (fromInput) setInput('');
 
@@ -131,6 +171,7 @@ export default function AiChat({ birthInfo, view, liunianYear, moment, topic, pe
       setNotice(res ? noticeFor(res.status, reason) : { text: '网络异常，请稍后重试' });
       loadingRef.current = false;
       setLoading(false);
+      setStartedAt(null);
       return;
     }
 
@@ -145,6 +186,7 @@ export default function AiChat({ birthInfo, view, liunianYear, moment, topic, pe
     abortRef.current = null;
     loadingRef.current = false;
     setLoading(false);
+    setStartedAt(null);
     refreshQuota();
   };
 
@@ -200,15 +242,17 @@ export default function AiChat({ birthInfo, view, liunianYear, moment, topic, pe
                 AI 解读
               </div>
               {msg.content && <AiContent text={msg.content} streaming={loading && isLast} />}
-              {!msg.content && loading && isLast && (
-                <p className="text-[12px] animate-pulse" style={{ color: 'var(--tx-3)' }}>解读生成中…</p>
-              )}
+              {loading && isLast && <WaitingHint seconds={seconds} streaming={!!msg.content} />}
               {msg.interrupted && (
                 <p className="mt-1 text-[11px]" style={{ color: 'var(--ji)' }}>解读中断，本次不计次数</p>
               )}
             </div>
           );
         })}
+
+        {loading && messages[messages.length - 1]?.role === 'user' && (
+          <WaitingHint seconds={seconds} streaming={false} />
+        )}
 
         {notice && (
           <div className="text-[12px] text-center" style={{ color: 'var(--tx-2)' }}>

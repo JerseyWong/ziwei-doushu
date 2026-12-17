@@ -153,6 +153,7 @@ export async function runChat(db: Db, deps: ChatDeps, input: ChatInput): Promise
     let error: unknown;
     let timedOut = false;
     let mismatches: StarMismatch[] = [];
+    let firstTokenMs: number | null = null;
     const timer = setTimeout(() => {
       timedOut = true;
       ac.abort();
@@ -168,6 +169,7 @@ export async function runChat(db: Db, deps: ChatDeps, input: ChatInput): Promise
       try {
         for await (const chunk of stream) {
           if (ac.signal.aborted) break;
+          if (firstTokenMs === null && chunk.text) firstTokenMs = Date.now() - started;
           text += chunk.text;
           write(delta(chunk.text));
         }
@@ -199,8 +201,10 @@ export async function runChat(db: Db, deps: ChatDeps, input: ChatInput): Promise
         ok,
         ...(ok ? {} : errorFields(error, timedOut, ac.signal.aborted)),
         ms: Date.now() - started,
+        firstTokenMs,
         promptTokens: tokens(usage.promptTokens),
         outputTokens: tokens(usage.outputTokens),
+        thoughtsTokens: tokens(usage.thoughtsTokens),
         groundingWarning: mismatches.length > 0,
       }),
     );

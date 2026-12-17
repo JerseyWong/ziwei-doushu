@@ -4,7 +4,10 @@ export interface AiChunk {
 
 export interface AiUsage {
   promptTokens: number;
+  /** 含思考，按输出计费 */
   outputTokens: number;
+  /** 其中思考部分；未知则缺省 */
+  thoughtsTokens?: number;
 }
 
 export interface AiStreamInput {

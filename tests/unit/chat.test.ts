@@ -228,11 +228,14 @@ describe("runChat", () => {
       errorClass: "other",
       promptTokens: null,
       outputTokens: null,
+      thoughtsTokens: null,
       groundingWarning: false,
     });
     expect(calls[0]).toMatchObject({ errorName: "Error", status: 503 });
     expect(calls[0]).not.toHaveProperty("errorMessage");
     expect(calls[1]).toMatchObject({ ok: true, promptTokens: 1200, outputTokens: 800, groundingWarning: false });
+    expect(typeof calls[1].firstTokenMs).toBe("number");
+    expect(calls[1]).toHaveProperty("thoughtsTokens");
     expect(calls[1]).not.toHaveProperty("errorClass");
     expect(typeof calls[1].ms).toBe("number");
     for (const l of lines) {

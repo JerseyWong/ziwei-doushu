@@ -72,6 +72,7 @@ export function createGeminiProvider(): AiProvider {
               usage = {
                 promptTokens: u.promptTokenCount ?? 0,
                 outputTokens: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0),
+                thoughtsTokens: u.thoughtsTokenCount ?? 0,
               };
             }
             const text = chunk.text;
