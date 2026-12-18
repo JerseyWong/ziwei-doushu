@@ -12,51 +12,152 @@
 
 </div>
 
-> この日本語版は翻訳です。内容が追いついていない場合は、[中文](./README.md) と [English](./README.en.md) の README を正としてください。
+## 1. プロジェクトの背景と目的
 
-**1. 理念：** 紫微斗数は中国の伝統的な命理学の至宝であり、倪海厦（Ni Haixia）氏は『天紀』（《天纪》）でその正統な体系を整理しました。私たちは、技術の力でより多くの人がこの学問に触れ、学べるようになることを願っています。
+倪海厦先生の『天紀』は、中国の伝統的な命理学がどのように教えられたかを伝える貴重な映像記録です。紫微斗数の古典に数語で記された教えを、先生は何枚もの命盤を並べて解き明かしました。同じ格局でも、宮が変わると判断が変わる。その理由を実例からたどれます。**古典を読み、推論の道筋を自分でたどり、先人の研究をさらに発展させられるように、私たちはこのプロジェクトを公開しました。**
 
-命盤作成のアルゴリズムと知識ベースをオープンソースにしているのは、**アルゴリズムは公に共有された伝統の知恵であり、壁の中に閉じ込めるべきではない**と考えているからです。本当の価値は、解釈の深さ、丁寧に磨き上げたユーザー体験、そして日々サービスを運営する中で積み上げていくものにあります。
+[全17回、1,604,675フレーム](./research/nishi-video-reading/README.md#五数字总览)の映像を整理しました。GPT-6.2 Astra、Kimi K3.1 Pro、DeepSeek V4.1 Flash がそれぞれ独立して作成したノートを照合し、映像に戻って確かめながら、[時刻から検索できる26,337件の記録](https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/)にまとめました。
 
-**2. プロジェクトについて：** **倪海厦『天紀』（倪海厦《天纪》）** の教学体系に基づく紫微斗数（紫微斗数、"Purple Star Astrology"）の命盤作成エンジンです。完全な命盤作成アルゴリズム、四化（四化）、格局の知識ベース、パブリックドメインの古典原文に加え、オープンソース解釈データセットを公開しています。最新のフラッグシップ版 **`v6.0-all-humanity`（2026-12-13）は、1900–2099 年の 200 年間（実在する 73,049 日）の全人類を網羅する 516,984 件の閉ループ一意命盤に対し、678,799,992 件（約 6.79 億件）の完全 13 テーマ解釈（本命＋全大限＋1–90 歳の実大限×流年）と 6,203,808 件（約 620 万件）の流月・流日・流時 12 宮移宮テーブルを収録（非圧縮 1.790 TB / 圧縮時 30.16 GB）**。あわせて軽量クイックスタート版 **`v5.0-1950-2050`**（本命のみ 885,360 命盤、圧縮時 332 MB）も提供しています。
+命盤を作るコードと [**圧縮前2.362 TBのデータ**](#open-data)も公開しています。**518,400通りの命盤**について、v3.2 が生成した本命、12期の大限、1歳から120歳までの流年の解説を計 **896,313,600件**収録しました。全体を圧縮すると約38.58 GBになり、必要なファイルだけを入手できます。
 
-| データセット | 命盤数 | 解釈規模 | 容量（非圧縮 / 圧縮） | 対象年 | 位置づけ・仕様 |
-|---|---|---|---|---|---|
-| `v6.0-all-humanity`（2026-12-13・フラッグシップ） | **516,984**（閉ループ一意命盤） | **678,799,992 件**（6.79 億件 × 13 テーマ）＋ **6,203,808 件**（流月/流日/流時移宮表） | **1.790 TB** / **30.16 GB**（`59.3×`、全 63 アセット） | **1900–2099**（200 年・実在 73,049 日） | **本命＋全大限＋1–90 歳の実大限×流年（13 テーマ）＋流月/流日/流時 12 宮移宮表・『斗数全書』標準輝度・v3.1＋395 組四化統合** |
-| `v5.0-1950-2050`（2026-12-12・軽量クイックスタート） | 885,360 | 11,509,680 件（本命のみ 13 テーマ） | 68.5 GB / **332 MB**（`206×`） | 1950–2050（101 年・実在日付のみ） | 軽量クイックスタート・本命のみ 13 テーマ・『斗数全書』標準輝度・v3.1 口語化＋395 組四化統合＋要点太字 |
-| `v4.0` 解釈データセット（2026-10-15） | 674,976 | 8,774,688 件 | 56.6 GB / 161 MB | 1950–2026（77 年・実在日付のみ） | 旧標準 XD2 輝度・出典校勘版 |
-| `v3.0` サンプル | 518,400 | 6,739,200 件 | 33.1 GB / 5.5 GB | 1924–1983 | v3 サンプル版 |
+紫微斗数は [Ouranic](https://ouranic.ai/?from=gh-readme-ja) で取り組む最初のプロジェクトです。古典と講義、そして実践をつなぐことを目指しています。例えば「三方四正」を古典で読んだら、先生が黒板に線を引く場面を開き、別の命盤でも四つの宮を探せるようにしたいと考えています。
 
-<sub>`v6.0-all-humanity` は非圧縮 JSONL 合計 `1,790,243,888,169` バイト（1.790 TB）を `zstd -12 --long=27` で 30.16 GB に圧縮（圧縮率 `59.3×`、60 甲子シャード＋384.5 KB マッピング索引＋`MANIFEST.json`＋`SHA256SUMS.txt` の全 63 アセット；展開には `zstd -dc --long=27` が必要）。まず軽量に本命データから試したい場合は 332 MB の `v5.0-1950-2050` をご利用ください。いずれも CC BY 4.0（Ouranic へのクレジット表記により研究・AI 学習・OSS・商用利用可）。</sub>
+[講義ノート](https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/) · [図集](#gallery) · [データの入手](https://github.com/Renhuai123/ziwei-doushu/releases/tag/final-edition) · [ローカルで実行](#start) · [今回の更新](#latest)
 
-このリポジトリは [ouranic.cn](https://ouranic.cn/?from=gh-readme-ja) / [ouranic.ai](https://ouranic.ai/?from=gh-readme-ja) を支えるエンジンのオープンなスナップショットで、本番環境から定期的に同期されています。
+## 2. 研究方法と実装
 
-> **注：六親（家族関係）の読み取りについて**
+<p align="center"><img src="./docs/guide/overview-ja.svg" alt="全17回の講義から26,337件の記録を作成。出生情報から十二宮を計算し、日付索引で518,400通りの命盤の解説を検索。" width="780"></p>
+
+<p align="center"><a href="#reading-example">講義の校訂</a> · <a href="#chart-example">命盤の例</a> · <a href="#index-example">検索例</a> · <a href="#results">成果へ</a></p>
+
+<a name="reading-example"></a>
+
+### 1. 「命宮はここ」の「ここ」はどこか
+
+[P03 の第14区間](https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-14.html)で黒板の左上に注目してください。第544文では、手が文字を隠しています。次の第545文で手が離れると、[巳の左に書いた「命」](https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P03.html#块14-说法26)が見えます。
+
+<p align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-14.html"><img src="https://renhuai123.github.io/nishi-ziwei-biji/huamian/P03/f0039479.jpg" alt="第544文。巳の隣が手で隠れている。" width="49%"></a> <a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P03.html#块14-说法26"><img src="https://renhuai123.github.io/nishi-ziwei-biji/huamian/P03/f0039566.jpg" alt="第545文。巳の左に命の文字が見える。" width="49%"></a></p>
+
+巳、酉、丑を結ぶと三角形になります。さらに巳から向かいの亥へ線を引きます。下の3枚は同じ場面の描き起こしです。線の色や種類が違っても、結んでいる場所を比べられます。
+
+<table>
+<tr><th align="center" width="33%">Astra</th><th align="center" width="34%">Kimi</th><th align="center" width="33%">DeepSeek</th></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Astra/%E5%9D%9714-1.svg" alt="三方四正 · P03 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Kimi/%E5%9D%9714-1.svg" alt="三方四正 · P03 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-DeepSeek/%E5%9D%9714-1.svg" alt="三方四正 · P03 · DeepSeek" width="100%"></a></td>
+</tr>
+</table>
+
+3枚の図が結ぶ宮は同じです。斜線の先が矢印だったかは[映像だけでは確定できません](https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P03.html#块14-说法29)。
+
+**P03 · 20:27–22:43**　[映像と3冊のノート](https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-14.html) · [校訂した記録](https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P03.html#块14-说法26) · [図集へ](#gallery)
+
+### 2. 映像から検索できる記録を作る
+
+**時間をそろえる。** 全17回を613区間に分け、字幕23,282文にそれぞれ画像を1枚ずつ対応させました。Astra、Kimi、DeepSeek が別々に発言、板書、指先の動きを記録し、各モデルの解釈は別の欄に残しました。[ノート51冊と描き起こし3,121枚](./research/nishi-video-reading-sanjia/)を参照できます。
+
+**読みの違いを確かめる。** 同じ場面の記述を横に並べ、発言は音声で、板書や身振りは前後の映像で確認します。作成者名を伏せて記述を選び、どの案も合わなければ書き直しました。判断できない箇所には候補と理由を残しました。
+
+<p align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P01.html#第17块"><img src="./docs/final-showcase/final-rows.png" alt="P01の比較表。青枠が採用した記述、紫枠が書き直した箇所。" width="720"></a></p>
+
+[P01 の第17区間](https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P01.html#第17块)の例です。**青枠**は採用した記述、**紫枠**は再確認後に書き直した記述です。回、区間、項目の番号で [JSON](./research/nishi-video-reading-final/数据/) も検索できます。[校訂の手順](./research/nishi-video-reading-final/README.md#三怎么做出来的)
+
+同じ格局なのに、宮が入れ替わると読み方が変わるのはなぜでしょうか。[P11の第6区間](https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P11.html#块6-说法18)では、命宮と遷移宮を入れ替え、地元と他郷の見方を説明します。直前の記録から指先の動きも追えます。
+
+<a name="chart-example"></a>
+
+### 3. 同じ時刻なのに命盤が変わるのはなぜか
+
+[回帰テスト](./scripts/regression/form-true-solar-day.test.ts)の例で、2000年1月31日23時30分、標準時は UTC+8 に固定し、経度だけを東経120度から100度に変えます。
+
+経度20度の差は80分に相当します。この日の均時差は約マイナス13分です。補正した[真太陽時](./lib/ziwei/true-solar-time.ts)は、一方が23時を過ぎ、もう一方はまだ23時前です。標準設定では晩子時を翌日とするため、命盤の日付は2月1日と1月31日に分かれます。
+
+<p align="center"><img src="./docs/guide/solar-ja.svg" alt="東経100度では21:56:56で当日の亥の刻、120度では23:16:56で翌日の子の刻。" width="780"></p>
+
+**東経120度の命盤をたどります。** [入力処理](./lib/ziwei/chart-entry.ts)で補正した日付と時支を[命盤の計算部分](./lib/ziwei/algorithm.ts)に渡します。図には十四主星だけを載せました。下の濃い緑色が命宮の丑で、天機が入ります。次に巳の巨門、酉の天同、最後に向かいの未の天梁を確認します。
+
+<p align="center"><img src="./docs/guide/chart-ja.svg" alt="命宮は丑で主星は天機。官禄宮は巳、財帛宮は酉、遷移宮は未。" width="780"></p>
+
+講義の例は巳から、こちらは丑から出発します。三角形の頂点は同じですが、**対宮は亥から未に変わります**。[講義の図と見比べる](#reading-example)
+
+<details>
+<summary>開発者向けの2つの入口</summary>
+
+出生時刻と経度がある場合は [`generateTrueSolarChart`](./lib/ziwei/chart-entry.ts) を使います。補正した同じ真太陽時から日付と時支を決めます。日付と時支が確定している場合は [`generateChart`](./lib/ziwei/algorithm.ts) に渡します。`hour` は子が0、亥が11です。[テスト](./scripts/regression/chart-entry.test.ts)で宮、星、四化の一致を確認します。
+
+</details>
+
+『紫微斗数全書』の[原文抜粋](./lib/classics/data/quanshu.ts)で「三方四正」を検索し、[コードでの宮の選び方](./lib/ziwei/patterns.ts)と比較することもできます。
+
+<a name="index-example"></a>
+
+### 4. どのファイルをダウンロードすればよいか
+
+[最終版のデータセット](https://github.com/Renhuai123/ziwei-doushu/releases/tag/final-edition)は六十干支ごとに60ファイルに分かれ、各ファイルには8,640通りの命盤が入っています。索引でファイル名を調べてから、その1本をダウンロードします。
+
+1985年7月4日20時10分、上海生まれの男性を例にします。検索ツールで真太陽時に直し、暦の索引を引くと乙丑年の旧暦5月17日です。戌の刻と性別を加えると、命盤番号は `01-05-17-10-male` になります。
+
+<p align="center"><img src="./docs/guide/lookup-ja.svg" alt="命盤番号 01-05-17-10-male に対応するファイルは jiazi-01-yichou.jsonl.zst。" width="780"></p>
+
+先頭の `01` が乙丑に対応します。索引とツールを含むこの例のダウンロード量は約 **666 MB** です。[検索コマンド](#datasets)を使うと、本命、12期の大限、1歳から120歳までの流年の解説を確認できます。
+
+<a name="results"></a>
+
+## 3. 公開した成果
+
+<p align="center"><img src="./docs/guide/report-ja.svg" alt="『天紀』講義ノート、命盤の計算、v3.2データセットの公開成果。" width="780"></p>
+
+<table>
+  <thead>
+    <tr><th width="116">資料</th><th>できること</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/">講義ノート</a></td><td>発言、板書、手の動きなど 26,337 件を講義の順に読めます。</td></tr>
+    <tr><td><a href="./lib/ziwei/">エンジン</a></td><td>手元で命盤を作り、星の配置や四化の計算をたどれます。</td></tr>
+    <tr><td><a href="#datasets">データ</a></td><td>518,400 枚の命盤から、本命・大限・流年の解釈を検索できます。</td></tr>
+  </tbody>
+</table>
+
+<a name="open-data"></a>
+
+### 2.362 TB のデータの内訳
+
+各命盤には13項目の解説があります。本命1回、12期の大限、1歳から120歳までの流年を合わせて、**命盤1枚につき1,729件**です。
+
+<p align="center"><a href="https://github.com/Renhuai123/ziwei-doushu/releases/tag/final-edition"><img src="./docs/guide/dataset-ja.svg" alt="圧縮前2.362 TB、圧縮後38.58 GB。518,400通りの命盤に各1,729件、合計896,313,600件の解説。" width="780"></a></p>
+
+**[最終版をダウンロード](https://github.com/Renhuai123/ziwei-doushu/releases/tag/final-edition)** · [命盤の検索](#datasets) · [ファイル一覧](https://github.com/Renhuai123/ziwei-doushu/releases/download/final-edition/MANIFEST.json) · [SHA-256 照合表](https://github.com/Renhuai123/ziwei-doushu/releases/download/final-edition/SHA256SUMS.txt)
+
+**518,400通りの数え方**　六十干支、旧暦の月12通り、日30通り、時辰12通り、性別2通りを組み合わせます。`60 × 12 × 30 × 12 × 2` の組み合わせごとに番号を割り当てました。解説は Ouranic v3.2 が生成しました。収録件数から予測の精度は判断できません。
+
+暦の索引は紀元前4713年から西暦2099年までの2,488,070日分です。241の国と地域の35,050地点に対応する真太陽時の資料と、流月・流日・流時の移宮記録6,220,800件も収録しています。
+
+<a name="latest"></a>
+
+### 最新の更新（2026-12-15）
+
+<a name="天紀の講義ノートを校訂しました"></a>
+
+**『天紀』の講義ノート**　前回保留した 74 件と関連する 344 件を見直し、272 件の本文を直し、146 件に注記を加えました。保留分のうち 29 件が確定し、別の 3 件を再び保留にしました。
+
+> **確定 26,289 件 · 可能性あり 47 件 · 判定不能 1 件**
 >
-> 紫微斗数には、六親（父母、兄弟、子女など）の読み取りに関して既知の限界があります。倪海厦先生は『天紀』の中で「斗数はもともと六親を見るのがやや弱い」と述べています（[第 2 講 前半 · 00:25:27](https://www.bilibili.com/video/BV1KJsLekEfA?p=3&t=1527)）。伝統的な手法の中では、鉄板神数が六親の確認に独自の強みを持っています（[00:03:15](https://www.bilibili.com/video/BV1KJsLekEfA?p=3&t=195)）。それでも倪先生が紫微斗数を中核に据えたのは、地理・環境・人事と組み合わせて読むことができ、上は天文を知り、下は地理を知り、その間の人事を知るという完全な体系を形作れるからです（[00:25:43](https://www.bilibili.com/video/BV1KJsLekEfA?p=3&t=1543)）。そのため、六親に関する解釈はあくまで参考情報です。[ouranic.cn](https://ouranic.cn/?from=gh-readme-ja) の父母宮、兄弟宮、子女宮のセクションにも同じ注記があります。
+> この区分は、講義の言葉や板書をどの程度読み取れたかを示します。整理と校訂には AI とプログラムを用いており、人の手による全件の照合は済んでいません。
 
-## 最新の更新（2026-12-13）
+[未確定の 48 件](https://renhuai123.github.io/nishi-ziwei-biji/daijie/) · [P25 の発言と板書](https://renhuai123.github.io/nishi-ziwei-biji/daijie/#P25-块17-说法5) · [中国語のノート](./research/nishi-video-reading-final/最终版/) · [JSON](./research/nishi-video-reading-final/数据/)
 
-- **全人類フルライフサイクルデータセット [`v6.0-all-humanity`](https://github.com/Renhuai123/ziwei-doushu/releases/tag/v6.0-all-humanity) をリリースしました**：**1900–2099 年（200 年間・実在 73,049 日）** を **516,984 件の閉ループ一意命盤** に集約し、全 **63 アセット**（60 甲子シャード `jiazi-00-jiazi.jsonl.zst`..`jiazi-59-guihai.jsonl.zst`＋`solar-to-universal-1900-2099.jsonl.zst`［384.5 KB］＋`MANIFEST.json`＋`SHA256SUMS.txt`）として公開しています。
-- **678,799,992 件（6.79 億件）の完全 13 テーマ解釈＋6,203,808 件（620 万件）の流月/流日/流時 12 宮移宮表**：本命 `6,720,792` 件＋全大限 `67,207,920` 件＋1–90 歳の実大限×流年 `604,871,280` 件を収録。非圧縮 JSONL **1.790 TB**（`1,790,243,888,169` バイト）を `zstd -12 --long=27` で **30.16 GB**（圧縮率 `59.3×`）に圧縮しています（展開には `zstd -dc --long=27` が必須）。ライセンスは **CC BY 4.0**（Ouranic： [ouranic.cn](https://ouranic.cn) / [ouranic.ai](https://ouranic.ai) への出典表記により研究・AI 学習・OSS・商用利用可）。
+<a name="データセット最終版"></a>
 
-### 前回の更新（2026-12-12）
+**データセット最終版**　[最終版](https://github.com/Renhuai123/ziwei-doushu/releases/tag/final-edition)には本命、大限 12 期、1 歳から 120 歳までの流年の解釈を収録しました。圧縮前は 2.362 TB、圧縮後は約 38.58 GB です。[日付を指定して必要なファイルだけを取得](#datasets)できます。
 
-- **軽量クイックスタート版・百年解釈データセット v5.0 をリリースしました**：**885,360 件の命盤**（1950–2050 年の 101 年間・実在するすべての日付 × 12 の時辰 × 男女）× 13 テーマ = **11,509,680 件の解釈**（約 251 億文字、展開後 **68.52 GB**、圧縮時 **332.0 MB**、`zstd -12 --long=27`）。101 個の年別ファイルと一括バンドル `ziwei-interp-v5-1950-2050-all.tar` を公開しています（[Release v5.0-1950-2050](https://github.com/Renhuai123/ziwei-doushu/releases/tag/v5.0-1950-2050)）。
-- **『斗数全書』標準輝度 & v3.1 本命 13 テーマ刷新**（コンテンツバージョン `fc5585a1e513`、AI 不使用の決定論的生成）：『紫微斗数全書』標準輝度表へ切替、395 組の本宮四化統合による同一ページ内の矛盾解消、要点太字（`**...**`）、『天紀』タイムスタンプ付き出典を維持。`v4.0-13d` と完全なスキーマ互換性を持ちます。
+[画面の見方](#walkthrough) · [80組の比較図](#gallery) · [初期の図16枚](#sketches) · [命盤の計算](#engine)
 
-### 前回の更新（2026-12-06）
+<details>
+<summary>講義ノートの作成方法と各回へのリンク</summary>
 
-**3 者の学習ノートを統合した最終版**を公開しました。対象は倪海厦先生の『天紀』で紫微斗数を扱った全 17 講、**613 ブロック、26,337 件の記述**です。GPT-6.2 Astra、Kimi K3.1 Pro、DeepSeek V4.1 Flash が同じ内容をどう記したかを並べ、項目ごとに字幕や講義映像と照合しました。各項目には、どの AI の記述を採用したか、その内容をどこまで確かめられたかを示しています。3 者とも正しく記録できていなかった項目は、資料を確かめ直して書き直しました。
+Astra、Kimi、DeepSeek が作成した 3 組のノートを、全 613 区間に分けて照合しました。Astra の記述を 18,234 件、Kimi を 3,827 件、DeepSeek を 1,406 件採用し、2,870 件は照合後に書き直しました。記録は中国語です。
 
-- 記録の確かさは、**確定**が 26,263 件、**可能性あり**が 29 件、**判定不能**が 45 件です。
-- 採用した記述の内訳は Astra が 18,388 件、Kimi が 3,867 件、DeepSeek が 1,422 件です。残りの 2,660 件は再確認して書き直したものです。
-
-再確認と最終チェックは 2026-12-06 に終わりました。2026-12-14 には GPT-6.3 Astra が元の録画（連続した映像と音声）を直接見て、決めきれずにいた 196 件を一件ずつ見直し、そのうち 122 件を確定として最終版に反映しました。数字は[最終版の目次](./research/nishi-video-reading-final/)と[集計値](./research/nishi-video-reading-final/数据/统计.json)をご覧ください。まだ決めきれない 74 件は、判断できない箇所とこれまでの読み方を[未解決の疑問](./research/nishi-video-reading-final/待解的疑问.md)（中国語）に一件ずつ載せています。授業の画面で該当箇所を赤枠で囲んだ[ウェブ版](https://renhuai123.github.io/nishi-ziwei-biji/daijie/)もあります。読める・聞き取れる方は、各項目の「回报」（報告）リンクからお知らせください。
-
-各講には、そのまま読めるノートと構造化データ（JSON）が 1 点ずつあります（中国語）。最終版に講義映像のスクリーンショットは含まれていません。3 者がもともとどう書いていたかは、[前回公開した個別の学習ノート](./research/nishi-video-reading-sanjia/)で読み比べられます。
-
-<!-- 进度图：由 进度图.py 生成，勿手改 -->
 <p align="center">
 <a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/"><picture>
 <source media="(prefers-color-scheme: dark)" srcset="./docs/final-progress/progress-ja-dark.svg">
@@ -69,183 +170,30 @@
 <b>テキスト版</b>&nbsp;&nbsp;<a href="./research/nishi-video-reading-final/最终版/P01.md">P01</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P03.md">P03</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P05.md">P05</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P07.md">P07</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P09.md">P09</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P11.md">P11</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P13.md">P13</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P15.md">P15</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P17.md">P17</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P19.md">P19</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P21.md">P21</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P23.md">P23</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P25.md">P25</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P27.md">P27</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P29.md">P29</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P37.md">P37</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/最终版/P48.md">P48</a><br>
 <b>データ</b>&nbsp;&nbsp;<a href="./research/nishi-video-reading-final/数据/P01.json">P01</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P03.json">P03</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P05.json">P05</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P07.json">P07</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P09.json">P09</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P11.json">P11</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P13.json">P13</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P15.json">P15</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P17.json">P17</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P19.json">P19</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P21.json">P21</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P23.json">P23</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P25.json">P25</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P27.json">P27</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P29.json">P29</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P37.json">P37</a>&nbsp;·&nbsp;<a href="./research/nishi-video-reading-final/数据/P48.json">P48</a>
 </sub></p>
-<!-- /进度图 -->
-
-### 前回の更新（2026-12-01）・3 つの AI がそれぞれ書いた学習ノート
-
-今回は 3 つの AI——GPT-6.2 Astra、Kimi K3.1 Pro、DeepSeek V4.1 Flash——が、倪海厦先生の紫微斗数 17 講を**それぞれ独立に**学びました。字幕 23,282 文の一文ごとに 1 フレームの映像を添え、613 ブロックに分けて、ブロックごとにコーネル式ノートを書きます。3 者は互いのノートを一切見ていません。3 者 × 17 講の **51 本のコーネルノート**、AI が自分でコードで描いた **3,121 枚の図**、各講の 3 者並列比較は [`research/nishi-video-reading-sanjia/`](./research/nishi-video-reading-sanjia/README.md)（中国語）にあります。下に **80 の事例**（講義の同じ場面を 3 者がそれぞれ描いた図）を並べています。
-
-これは統合前の **3 つの生ノート**です。食い違う箇所を映像で確かめ、どの記述を採用したかを[統合最終版](./research/nishi-video-reading-final/)にまとめました。以前のフレーム単位精読は[11 月 21 日の更新](#前々回の更新2026-11-21)にあります。映像（モザイク済み）付きのウェブ版：[renhuai123.github.io/nishi-ziwei-biji](https://renhuai123.github.io/nishi-ziwei-biji/)。
-
-<div align="center">
-
-<table>
-<tr><th>事例</th><th>GPT-6.2 Astra</th><th>Kimi K3.1 Pro</th><th>DeepSeek V4.1 Flash</th></tr>
-<tr><td valign="top"><b>三方四正</b><br><sub>P03 · 20:27–22:43</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Astra/%E5%9D%9714-1.svg" width="160" alt="P03 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Kimi/%E5%9D%9714-1.svg" width="160" alt="P03 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-DeepSeek/%E5%9D%9714-1.svg" width="160" alt="P03 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>天柱紋と化科</b><br><sub>P05 · 02:58–04:41</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Astra/%E5%9D%9703-1.svg" width="160" alt="P05 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Kimi/%E5%9D%9703-1.svg" width="160" alt="P05 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-DeepSeek/%E5%9D%9703-1.svg" width="160" alt="P05 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>日月が財を挟む</b><br><sub>P07 · 17:19–19:21</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-12.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Astra/%E5%9D%9712-1.svg" width="160" alt="P07 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-12.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Kimi/%E5%9D%9712-1.svg" width="160" alt="P07 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-12.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-DeepSeek/%E5%9D%9712-1.svg" width="160" alt="P07 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>顔の十二宮</b><br><sub>P09 · 29:46–31:23</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Astra/%E5%9D%9723-2.svg" width="160" alt="P09 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Kimi/%E5%9D%9723-2.svg" width="160" alt="P09 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-DeepSeek/%E5%9D%9723-1.svg" width="160" alt="P09 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>客間の位置と生き別れ</b><br><sub>P11 · 20:24–21:50</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Astra/%E5%9D%9714-1.svg" width="160" alt="P11 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Kimi/%E5%9D%9714-1.svg" width="160" alt="P11 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-DeepSeek/%E5%9D%9714-1.svg" width="160" alt="P11 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>巨門・太陽が命宮に会す</b><br><sub>P15 · 01:53–03:21</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Astra/%E5%9D%9702-2.svg" width="160" alt="P15 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Kimi/%E5%9D%9702-1.svg" width="160" alt="P15 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-DeepSeek/%E5%9D%9702-1.svg" width="160" alt="P15 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>中停が短い相</b><br><sub>P17 · 32:58–35:13</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Astra/%E5%9D%9724-1.svg" width="160" alt="P17 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Kimi/%E5%9D%9724-1.svg" width="160" alt="P17 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-DeepSeek/%E5%9D%9724-1.svg" width="160" alt="P17 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>竜巻と三軒の家</b><br><sub>P19 · 18:41–20:24</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-13.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Astra/%E5%9D%9713-1.svg" width="160" alt="P19 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-13.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Kimi/%E5%9D%9713-1.svg" width="160" alt="P19 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-13.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-DeepSeek/%E5%9D%9713-2.svg" width="160" alt="P19 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>「本地」の決め方</b><br><sub>P21 · 07:19–08:38</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-06.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Astra/%E5%9D%9706-1.svg" width="160" alt="P21 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-06.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Kimi/%E5%9D%9706-1.svg" width="160" alt="P21 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-06.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-DeepSeek/%E5%9D%9706-1.svg" width="160" alt="P21 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>六壬の指占い</b><br><sub>P25 · 19:00–21:03</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Astra/%E5%9D%9715-1.svg" width="160" alt="P25 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Kimi/%E5%9D%9715-1.svg" width="160" alt="P25 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-DeepSeek/%E5%9D%9715-1.svg" width="160" alt="P25 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>35 歳の因、36 歳の果</b><br><sub>P29 · 08:19–09:45</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Astra/%E5%9D%9707-1.svg" width="160" alt="P29 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Kimi/%E5%9D%9707-1.svg" width="160" alt="P29 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-DeepSeek/%E5%9D%9707-1.svg" width="160" alt="P29 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>顔の六神の方位</b><br><sub>P37 · 00:00–02:06</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-01.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Astra/%E5%9D%9701-1.svg" width="160" alt="P37 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-01.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Kimi/%E5%9D%9701-1.svg" width="160" alt="P37 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-01.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-DeepSeek/%E5%9D%9701-1.svg" width="160" alt="P37 DeepSeek"></a></td></tr>
-</table>
-
-<details>
-<summary><b>ほかの 68 事例を表示</b>（全 80 事例、題名は中国語）</summary>
-
-<table>
-<tr><th>事例</th><th>GPT-6.2 Astra</th><th>Kimi K3.1 Pro</th><th>DeepSeek V4.1 Flash</th></tr>
-<tr><td valign="top"><b>乌龟图胜过文字</b><br><sub>P01 · 07:03–07:51</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Astra/%E5%9D%9708-1.svg" width="150" alt="P01 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Kimi/%E5%9D%9708-1.svg" width="150" alt="P01 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-DeepSeek/%E5%9D%9708-1.svg" width="150" alt="P01 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>同名同笔画验姓名学</b><br><sub>P01 · 09:40–10:33</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-11.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Astra/%E5%9D%9711-1.svg" width="150" alt="P01 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-11.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Kimi/%E5%9D%9711-1.svg" width="150" alt="P01 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-11.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-DeepSeek/%E5%9D%9711-1.svg" width="150" alt="P01 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>盗亦有道</b><br><sub>P01 · 12:14–13:30</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Astra/%E5%9D%9714-1.svg" width="150" alt="P01 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Kimi/%E5%9D%9714-1.svg" width="150" alt="P01 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-DeepSeek/%E5%9D%9714-1.svg" width="150" alt="P01 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>陈平受荐遇谗言</b><br><sub>P01 · 22:00–23:01</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Astra/%E5%9D%9723-1.svg" width="150" alt="P01 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Kimi/%E5%9D%9723-1.svg" width="150" alt="P01 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-DeepSeek/%E5%9D%9723-1.svg" width="150" alt="P01 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>算命归天文</b><br><sub>P01 · 30:48–31:56</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-33.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Astra/%E5%9D%9733-1.svg" width="150" alt="P01 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-33.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Kimi/%E5%9D%9733-1.svg" width="150" alt="P01 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-33.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-DeepSeek/%E5%9D%9733-1.svg" width="150" alt="P01 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>买鱼缸与形神</b><br><sub>P01 · 31:56–32:39</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Astra/%E5%9D%9734-1.svg" width="150" alt="P01 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Kimi/%E5%9D%9734-1.svg" width="150" alt="P01 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-DeepSeek/%E5%9D%9734-1.svg" width="150" alt="P01 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>命宫兼看三宫</b><br><sub>P03 · 12:52–14:25</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Astra/%E5%9D%9709-1.svg" width="150" alt="P03 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Kimi/%E5%9D%9709-1.svg" width="150" alt="P03 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-DeepSeek/%E5%9D%9709-1.svg" width="150" alt="P03 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>兄弟宫化忌看眉相</b><br><sub>P03 · 26:13–28:06</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Astra/%E5%9D%9717-2.svg" width="150" alt="P03 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Kimi/%E5%9D%9717-1.svg" width="150" alt="P03 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-DeepSeek/%E5%9D%9717-2.svg" width="150" alt="P03 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>辰宫化忌取胃</b><br><sub>P03 · 50:12–51:58</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Astra/%E5%9D%9732-2.svg" width="150" alt="P03 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Kimi/%E5%9D%9732-1.svg" width="150" alt="P03 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-DeepSeek/%E5%9D%9732-2.svg" width="150" alt="P03 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>言语眼相辨小人</b><br><sub>P03 · 62:30–64:31</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-39.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Astra/%E5%9D%9739-1.svg" width="150" alt="P03 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-39.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Kimi/%E5%9D%9739-1.svg" width="150" alt="P03 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-39.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-DeepSeek/%E5%9D%9739-1.svg" width="150" alt="P03 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>田宅看祖业与置产</b><br><sub>P03 · 66:18–67:59</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-41.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Astra/%E5%9D%9741-1.svg" width="150" alt="P03 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-41.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Kimi/%E5%9D%9741-1.svg" width="150" alt="P03 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-41.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-DeepSeek/%E5%9D%9741-2.svg" width="150" alt="P03 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>狮鼻与悬胆鼻</b><br><sub>P05 · 11:12–12:53</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Astra/%E5%9D%9708-1.svg" width="150" alt="P05 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Kimi/%E5%9D%9708-2.svg" width="150" alt="P05 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-DeepSeek/%E5%9D%9708-2.svg" width="150" alt="P05 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>紫微孤帝</b><br><sub>P05 · 29:08–30:37</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Astra/%E5%9D%9719-1.svg" width="150" alt="P05 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Kimi/%E5%9D%9719-1.svg" width="150" alt="P05 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-DeepSeek/%E5%9D%9719-1.svg" width="150" alt="P05 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>命好不如限好</b><br><sub>P05 · 32:08–33:49</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-21.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Astra/%E5%9D%9721-1.svg" width="150" alt="P05 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-21.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Kimi/%E5%9D%9721-2.svg" width="150" alt="P05 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-21.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-DeepSeek/%E5%9D%9721-1.svg" width="150" alt="P05 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>左眉上纹</b><br><sub>P07 · 12:24–14:04</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Astra/%E5%9D%9709-1.svg" width="150" alt="P07 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Kimi/%E5%9D%9709-1.svg" width="150" alt="P07 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-DeepSeek/%E5%9D%9709-1.svg" width="150" alt="P07 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>文昌遇化忌</b><br><sub>P07 · 22:05–23:32</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Astra/%E5%9D%9715-1.svg" width="150" alt="P07 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Kimi/%E5%9D%9715-1.svg" width="150" alt="P07 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-DeepSeek/%E5%9D%9715-1.svg" width="150" alt="P07 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>水二局起大限</b><br><sub>P07 · 36:41–37:50</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Astra/%E5%9D%9724-1.svg" width="150" alt="P07 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Kimi/%E5%9D%9724-1.svg" width="150" alt="P07 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-DeepSeek/%E5%9D%9724-1.svg" width="150" alt="P07 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>紫微在子贪狼入命</b><br><sub>P09 · 01:19–03:00</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Astra/%E5%9D%9702-1.svg" width="150" alt="P09 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Kimi/%E5%9D%9702-1.svg" width="150" alt="P09 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-DeepSeek/%E5%9D%9702-1.svg" width="150" alt="P09 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>日月反背剋父母</b><br><sub>P09 · 21:01–22:20</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-16.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Astra/%E5%9D%9716-1.svg" width="150" alt="P09 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-16.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Kimi/%E5%9D%9716-1.svg" width="150" alt="P09 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-16.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-DeepSeek/%E5%9D%9716-1.svg" width="150" alt="P09 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>子女宫空断无子</b><br><sub>P09 · 28:29–29:45</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-22.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Astra/%E5%9D%9722-1.svg" width="150" alt="P09 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-22.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Kimi/%E5%9D%9722-1.svg" width="150" alt="P09 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-22.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-DeepSeek/%E5%9D%9722-1.svg" width="150" alt="P09 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>眼尾纹看夫妻</b><br><sub>P09 · 43:12–44:55</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-31.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Astra/%E5%9D%9731-1.svg" width="150" alt="P09 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-31.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Kimi/%E5%9D%9731-1.svg" width="150" alt="P09 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-31.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-DeepSeek/%E5%9D%9731-1.svg" width="150" alt="P09 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>厨房方位取象</b><br><sub>P09 · 48:09–49:22</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Astra/%E5%9D%9734-1.svg" width="150" alt="P09 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Kimi/%E5%9D%9734-1.svg" width="150" alt="P09 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-DeepSeek/%E5%9D%9734-1.svg" width="150" alt="P09 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>半空折翅</b><br><sub>P11 · 03:32–05:06</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Astra/%E5%9D%9703-1.svg" width="150" alt="P11 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Kimi/%E5%9D%9703-1.svg" width="150" alt="P11 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-DeepSeek/%E5%9D%9703-1.svg" width="150" alt="P11 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>忧能伤肺，思能伤脾</b><br><sub>P11 · 17:12–18:43</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-12.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Astra/%E5%9D%9712-1.svg" width="150" alt="P11 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-12.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Kimi/%E5%9D%9712-1.svg" width="150" alt="P11 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-12.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-DeepSeek/%E5%9D%9712-1.svg" width="150" alt="P11 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>武杀会三条批语</b><br><sub>P11 · 25:50–27:38</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-18.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Astra/%E5%9D%9718-1.svg" width="150" alt="P11 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-18.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Kimi/%E5%9D%9718-1.svg" width="150" alt="P11 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-18.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-DeepSeek/%E5%9D%9718-1.svg" width="150" alt="P11 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>合八字不是八字合</b><br><sub>P11 · 35:55–37:14</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Astra/%E5%9D%9725-2.svg" width="150" alt="P11 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Kimi/%E5%9D%9725-1.svg" width="150" alt="P11 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-DeepSeek/%E5%9D%9725-1.svg" width="150" alt="P11 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>母子合</b><br><sub>P11 · 37:14–38:31</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-26.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Astra/%E5%9D%9726-2.svg" width="150" alt="P11 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-26.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Kimi/%E5%9D%9726-2.svg" width="150" alt="P11 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-26.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-DeepSeek/%E5%9D%9726-1.svg" width="150" alt="P11 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>天仓地库</b><br><sub>P13 · 01:49–03:19</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Astra/%E5%9D%9702-2.svg" width="150" alt="P13 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Kimi/%E5%9D%9702-2.svg" width="150" alt="P13 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-DeepSeek/%E5%9D%9702-2.svg" width="150" alt="P13 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>鼻如灶门</b><br><sub>P13 · 19:08–20:23</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Astra/%E5%9D%9715-1.svg" width="150" alt="P13 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Kimi/%E5%9D%9715-1.svg" width="150" alt="P13 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-DeepSeek/%E5%9D%9715-1.svg" width="150" alt="P13 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>雄宿朝元</b><br><sub>P13 · 21:26–23:23</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Astra/%E5%9D%9717-1.svg" width="150" alt="P13 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Kimi/%E5%9D%9717-1.svg" width="150" alt="P13 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-DeepSeek/%E5%9D%9717-1.svg" width="150" alt="P13 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>廉贪同陷亥宫</b><br><sub>P13 · 46:44–48:20</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Astra/%E5%9D%9734-2.svg" width="150" alt="P13 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Kimi/%E5%9D%9734-2.svg" width="150" alt="P13 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-DeepSeek/%E5%9D%9734-2.svg" width="150" alt="P13 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>武曲七杀兵灾</b><br><sub>P13 · 51:54–53:07</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-38.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Astra/%E5%9D%9738-2.svg" width="150" alt="P13 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-38.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Kimi/%E5%9D%9738-2.svg" width="150" alt="P13 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-38.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-DeepSeek/%E5%9D%9738-2.svg" width="150" alt="P13 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>英星入庙</b><br><sub>P13 · 53:07–54:37</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-39.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Astra/%E5%9D%9739-2.svg" width="150" alt="P13 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-39.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Kimi/%E5%9D%9739-2.svg" width="150" alt="P13 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-39.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-DeepSeek/%E5%9D%9739-1.svg" width="150" alt="P13 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>日丽中天</b><br><sub>P15 · 00:00–01:53</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-01.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Astra/%E5%9D%9701-1.svg" width="150" alt="P15 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-01.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Kimi/%E5%9D%9701-1.svg" width="150" alt="P15 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-01.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-DeepSeek/%E5%9D%9701-1.svg" width="150" alt="P15 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>地劫独守</b><br><sub>P15 · 05:08–06:36</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-04.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Astra/%E5%9D%9704-1.svg" width="150" alt="P15 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-04.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Kimi/%E5%9D%9704-1.svg" width="150" alt="P15 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-04.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-DeepSeek/%E5%9D%9704-1.svg" width="150" alt="P15 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>酉命三方四正</b><br><sub>P15 · 10:33–12:56</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Astra/%E5%9D%9707-1.svg" width="150" alt="P15 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Kimi/%E5%9D%9707-1.svg" width="150" alt="P15 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-DeepSeek/%E5%9D%9707-1.svg" width="150" alt="P15 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>兄弟宫看眉</b><br><sub>P15 · 44:28–46:02</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Astra/%E5%9D%9732-1.svg" width="150" alt="P15 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Kimi/%E5%9D%9732-1.svg" width="150" alt="P15 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-DeepSeek/%E5%9D%9732-1.svg" width="150" alt="P15 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>眼尾纹断生离死别</b><br><sub>P15 · 49:38–50:45</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-35.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Astra/%E5%9D%9735-2.svg" width="150" alt="P15 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-35.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Kimi/%E5%9D%9735-1.svg" width="150" alt="P15 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-35.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-DeepSeek/%E5%9D%9735-1.svg" width="150" alt="P15 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>红鸾落宫看初婚</b><br><sub>P17 · 14:49–16:09</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-11.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Astra/%E5%9D%9711-1.svg" width="150" alt="P17 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-11.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Kimi/%E5%9D%9711-2.svg" width="150" alt="P17 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-11.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-DeepSeek/%E5%9D%9711-2.svg" width="150" alt="P17 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>生死一线</b><br><sub>P17 · 18:48–20:05</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Astra/%E5%9D%9714-1.svg" width="150" alt="P17 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Kimi/%E5%9D%9714-1.svg" width="150" alt="P17 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-DeepSeek/%E5%9D%9714-1.svg" width="150" alt="P17 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>择年怀孕三盘同格</b><br><sub>P17 · 31:48–32:58</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Astra/%E5%9D%9723-1.svg" width="150" alt="P17 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Kimi/%E5%9D%9723-1.svg" width="150" alt="P17 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-DeepSeek/%E5%9D%9723-1.svg" width="150" alt="P17 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>三十三岁奸门黑点</b><br><sub>P19 · 07:21–08:34</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Astra/%E5%9D%9705-1.svg" width="150" alt="P19 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Kimi/%E5%9D%9705-1.svg" width="150" alt="P19 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-DeepSeek/%E5%9D%9705-1.svg" width="150" alt="P19 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>全家读卦次子坎水</b><br><sub>P19 · 30:37–32:02</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-20.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Astra/%E5%9D%9720-2.svg" width="150" alt="P19 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-20.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Kimi/%E5%9D%9720-2.svg" width="150" alt="P19 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-20.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-DeepSeek/%E5%9D%9720-2.svg" width="150" alt="P19 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>官相高发际细长眼</b><br><sub>P19 · 41:12–42:36</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-27.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Astra/%E5%9D%9727-2.svg" width="150" alt="P19 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-27.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Kimi/%E5%9D%9727-2.svg" width="150" alt="P19 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-27.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-DeepSeek/%E5%9D%9727-2.svg" width="150" alt="P19 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>巨日格男女异断</b><br><sub>P21 · 11:39–13:18</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Astra/%E5%9D%9709-2.svg" width="150" alt="P21 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Kimi/%E5%9D%9709-2.svg" width="150" alt="P21 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-DeepSeek/%E5%9D%9709-2.svg" width="150" alt="P21 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>七杀天马论儿子</b><br><sub>P21 · 17:15–18:38</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-13.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Astra/%E5%9D%9713-1.svg" width="150" alt="P21 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-13.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Kimi/%E5%9D%9713-1.svg" width="150" alt="P21 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-13.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-DeepSeek/%E5%9D%9713-1.svg" width="150" alt="P21 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>三停下停太短</b><br><sub>P21 · 42:57–44:32</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Astra/%E5%9D%9732-1.svg" width="150" alt="P21 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Kimi/%E5%9D%9732-1.svg" width="150" alt="P21 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-DeepSeek/%E5%9D%9732-1.svg" width="150" alt="P21 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>眉高断父母先丧</b><br><sub>P23 · 02:59–04:22</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Astra/%E5%9D%9703-1.svg" width="150" alt="P23 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Kimi/%E5%9D%9703-1.svg" width="150" alt="P23 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-DeepSeek/%E5%9D%9703-1.svg" width="150" alt="P23 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>死别前后两张宅图</b><br><sub>P23 · 21:19–22:37</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Astra/%E5%9D%9717-1.svg" width="150" alt="P23 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Kimi/%E5%9D%9717-1.svg" width="150" alt="P23 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-DeepSeek/%E5%9D%9717-1.svg" width="150" alt="P23 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>大小二限逢疾厄</b><br><sub>P23 · 23:48–25:32</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Astra/%E5%9D%9719-1.svg" width="150" alt="P23 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Kimi/%E5%9D%9719-1.svg" width="150" alt="P23 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-DeepSeek/%E5%9D%9719-1.svg" width="150" alt="P23 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>鼻孔外露破祖业</b><br><sub>P23 · 32:22–33:50</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Astra/%E5%9D%9725-1.svg" width="150" alt="P23 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Kimi/%E5%9D%9725-2.svg" width="150" alt="P23 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-DeepSeek/%E5%9D%9725-3.svg" width="150" alt="P23 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>山林看祖业</b><br><sub>P25 · 08:08–09:45</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Astra/%E5%9D%9707-1.svg" width="150" alt="P25 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Kimi/%E5%9D%9707-1.svg" width="150" alt="P25 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-DeepSeek/%E5%9D%9707-1.svg" width="150" alt="P25 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>科权禄三会</b><br><sub>P25 · 09:45–10:56</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Astra/%E5%9D%9708-1.svg" width="150" alt="P25 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Kimi/%E5%9D%9708-1.svg" width="150" alt="P25 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-DeepSeek/%E5%9D%9708-1.svg" width="150" alt="P25 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>女强命妻兼夫职</b><br><sub>P25 · 33:41–35:01</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Astra/%E5%9D%9725-1.svg" width="150" alt="P25 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Kimi/%E5%9D%9725-1.svg" width="150" alt="P25 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-DeepSeek/%E5%9D%9725-1.svg" width="150" alt="P25 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>阳宅起图定四方</b><br><sub>P27 · 17:13–18:28</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Astra/%E5%9D%9714-2.svg" width="150" alt="P27 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Kimi/%E5%9D%9714-1.svg" width="150" alt="P27 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-DeepSeek/%E5%9D%9714-1.svg" width="150" alt="P27 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>眼下左子右女</b><br><sub>P27 · 25:46–26:57</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-21.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Astra/%E5%9D%9721-2.svg" width="150" alt="P27 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-21.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Kimi/%E5%9D%9721-1.svg" width="150" alt="P27 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-21.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-DeepSeek/%E5%9D%9721-1.svg" width="150" alt="P27 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>额角天罗纹</b><br><sub>P27 · 28:03–29:40</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Astra/%E5%9D%9723-1.svg" width="150" alt="P27 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Kimi/%E5%9D%9723-1.svg" width="150" alt="P27 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-DeepSeek/%E5%9D%9723-1.svg" width="150" alt="P27 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>孤鸾住西北加凶</b><br><sub>P27 · 31:12–32:27</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Astra/%E5%9D%9725-1.svg" width="150" alt="P27 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Kimi/%E5%9D%9725-1.svg" width="150" alt="P27 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-DeepSeek/%E5%9D%9725-1.svg" width="150" alt="P27 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>鸾喜逢太阳落陷</b><br><sub>P29 · 05:34–06:55</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Astra/%E5%9D%9705-2.svg" width="150" alt="P29 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Kimi/%E5%9D%9705-1.svg" width="150" alt="P29 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-DeepSeek/%E5%9D%9705-1.svg" width="150" alt="P29 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>眉相浓淡</b><br><sub>P29 · 20:39–22:12</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Astra/%E5%9D%9715-1.svg" width="150" alt="P29 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Kimi/%E5%9D%9715-1.svg" width="150" alt="P29 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-DeepSeek/%E5%9D%9715-1.svg" width="150" alt="P29 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>掌上后天八卦明堂</b><br><sub>P29 · 33:42–35:06</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Astra/%E5%9D%9724-1.svg" width="150" alt="P29 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Kimi/%E5%9D%9724-1.svg" width="150" alt="P29 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-DeepSeek/%E5%9D%9724-1.svg" width="150" alt="P29 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>青龙朱雀辨形</b><br><sub>P37 · 04:09–05:53</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Astra/%E5%9D%9703-1.svg" width="150" alt="P37 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Kimi/%E5%9D%9703-1.svg" width="150" alt="P37 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-DeepSeek/%E5%9D%9703-1.svg" width="150" alt="P37 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>勾陈断节之象</b><br><sub>P37 · 15:06–16:34</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Astra/%E5%9D%9709-1.svg" width="150" alt="P37 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Kimi/%E5%9D%9709-1.svg" width="150" alt="P37 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-DeepSeek/%E5%9D%9709-1.svg" width="150" alt="P37 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>山龙结穴与朝向</b><br><sub>P37 · 32:07–33:58</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Astra/%E5%9D%9719-2.svg" width="150" alt="P37 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Kimi/%E5%9D%9719-2.svg" width="150" alt="P37 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-DeepSeek/%E5%9D%9719-2.svg" width="150" alt="P37 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>风水涣先后天婚断</b><br><sub>P48 · 07:32–09:56</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Astra/%E5%9D%9705-1.svg" width="150" alt="P48 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Kimi/%E5%9D%9705-1.svg" width="150" alt="P48 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-DeepSeek/%E5%9D%9705-1.svg" width="150" alt="P48 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>贪狼在子化禄论赌</b><br><sub>P48 · 37:23–39:29</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-16.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Astra/%E5%9D%9716-1.svg" width="150" alt="P48 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-16.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Kimi/%E5%9D%9716-1.svg" width="150" alt="P48 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-16.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-DeepSeek/%E5%9D%9716-1.svg" width="150" alt="P48 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>风字脸与屠夫相</b><br><sub>P48 · 39:29–41:29</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Astra/%E5%9D%9717-1.svg" width="150" alt="P48 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Kimi/%E5%9D%9717-1.svg" width="150" alt="P48 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-DeepSeek/%E5%9D%9717-1.svg" width="150" alt="P48 DeepSeek"></a></td></tr>
-<tr><td valign="top"><b>科逢忌劝舍科</b><br><sub>P48 · 48:55–50:24</sub></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Astra/%E5%9D%9723-1.svg" width="150" alt="P48 Astra"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Kimi/%E5%9D%9723-1.svg" width="150" alt="P48 Kimi"></a></td><td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-DeepSeek/%E5%9D%9723-1.svg" width="150" alt="P48 DeepSeek"></a></td></tr>
-</table>
 
 </details>
 
-<sub>図をクリックすると、そのブロックの 3 者並列比較が開きます。図はすべて AI が描いたもので、誤りを含む可能性があります。</sub>
+<a name="start"></a>
 
-</div>
+## クイックスタート
 
-### 前々回の更新（2026-11-21）
+```bash
+git clone https://github.com/Renhuai123/ziwei-doushu.git
+cd ziwei-doushu
+npm ci
+npm run dev
+```
 
-『天紀』紫微全 17 回のコーネル式ノートの**全文を公開**し、ノートに**講義をもとに私たちが描き直した図**を添えました：板書の図解 **193 点**、事例の命盤 **26 枚**です。図は対応する問答のすぐそばに置いてあり、文と図を照らし合わせて読めます。下に、各回から 1 件ずつ選んだ **16 件の図解事例**を並べています。
+動作確認は、別のターミナルで同じディレクトリを開いて実行します。
 
-<div align="center">
+```bash
+npm run typecheck
+npm test
+```
 
-<table>
-<tr>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P03/P03-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P03/图/图01.svg" width="200" alt="P03 · 渡河のたとえ"></a><br><b>1 · 渡河のたとえ</b><br><sub>P03</sub></td>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P05/P05-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P05/图/图02.svg" width="200" alt="P05 · 頬骨（顴部）と権"></a><br><b>2 · 頬骨（顴部）と権</b><br><sub>P05</sub></td>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P07/P07-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P07/图/图03.svg" width="200" alt="P07 · 晩子時と早子時"></a><br><b>3 · 晩子時と早子時</b><br><sub>P07</sub></td>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P09/P09-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P09/图/图02.svg" width="200" alt="P09 · 火貪格と火貴格"></a><br><b>4 · 火貪格と火貴格</b><br><sub>P09</sub></td>
-</tr>
-<tr>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P11/P11-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P11/图/图13.svg" width="200" alt="P11 · 武曲・貪狼の入廟"></a><br><b>5 · 武曲・貪狼の入廟</b><br><sub>P11</sub></td>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P13/P13-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P13/图/图13.svg" width="200" alt="P13 · 明珠出海格"></a><br><b>6 · 明珠出海格</b><br><sub>P13</sub></td>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P15/P15-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P15/图/图01.svg" width="200" alt="P15 · 日麗中天"></a><br><b>7 · 日麗中天</b><br><sub>P15</sub></td>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P17/P17-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P17/图/图15.svg" width="200" alt="P17 · 財帛宮の化権"></a><br><b>8 · 財帛宮の化権</b><br><sub>P17</sub></td>
-</tr>
-<tr>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P19/P19-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P19/图/图01.svg" width="200" alt="P19 · 英星入廟"></a><br><b>9 · 英星入廟</b><br><sub>P19</sub></td>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P21/P21-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P21/图/图04.svg" width="200" alt="P21 · 巨門・太陽会命"></a><br><b>10 · 巨門・太陽会命</b><br><sub>P21</sub></td>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P23/P23-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P23/图/图05.svg" width="200" alt="P23 · まず科権禄忌を丸で囲む"></a><br><b>11 · まず科権禄忌を丸で囲む</b><br><sub>P23</sub></td>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P25/P25-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P25/图/图04.svg" width="200" alt="P25 · 科権禄三会"></a><br><b>12 · 科権禄三会</b><br><sub>P25</sub></td>
-</tr>
-<tr>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P27/P27-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P27/图/图06.svg" width="200" alt="P27 · 天文と地理を合わせて見る"></a><br><b>13 · 天文と地理を合わせて見る</b><br><sub>P27</sub></td>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P29/P29-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P29/图/图10.svg" width="200" alt="P29 · 手相と後天八卦"></a><br><b>14 · 手相と後天八卦</b><br><sub>P29</sub></td>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P37/P37-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P37/图/图05.svg" width="200" alt="P37 · 斗君で月を見る"></a><br><b>15 · 斗君で月を見る</b><br><sub>P37</sub></td>
-<td align="center" valign="top" width="25%"><a href="./research/nishi-video-reading/康奈尔笔记/P48/P48-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P48/图/图01.svg" width="200" alt="P48 · 貪狼化禄と「風」字の顔"></a><br><b>16 · 貪狼化禄と「風」字の顔</b><br><sub>P48</sub></td>
-</tr>
-</table>
+命盤の作成に API キーは不要です。ブラウザーで [localhost:3000/chart](http://localhost:3000/chart) を開いてください。オンライン版の解釈データベース、AI 用の指示、サーバー側の API、ユーザー管理と決済機能は含まれません。
 
-<sub>各回 1 件、計 16 件の図解事例です。図はすべて講義をもとに私たちが描き直したもので、動画のスクリーンショットではありません。図をクリックすると、倪先生の言葉とあわせてその回のノート全文（中国語）が開きます。</sub>
-
-</div>
-
-- **全 17 回のコーネル式ノートを全文公開**（2026-11-20）：[`research/nishi-video-reading/康奈尔笔记/`](./research/nishi-video-reading/康奈尔笔记/)（中国語）に、1,734 個のキューと 6,413 件のノートがあります。それぞれに根拠（発話 / オーバーレイ / 板書 / 指し示し / 推論）を付け、回・タイムコード・フレーム番号までたどれます。倪先生の言葉は字幕の原文どおりに引用しています。
-- **板書の図解 193 点**：17 回分 921 件の板書を 410 グループに分け、そのうち文字だけの 215 グループ（文字の丸囲み、下線、文字間の矢印）は描いていません。図のあるグループは、講義が説明しようとしている原理が伝わるように Astra が図解にし、すべてのラベルは板書か同じ箇所の字幕に原語があります。そのうえで Grok が元の画面と 1 点ずつ照合しました。描いた 195 点のうち 193 点が照合を通ってノートに入り、2 回の照合を通らなかった 2 点（どちらも住宅の間取り図）は当面掲載していません。
-- **事例の命盤 26 枚を 1 マスずつ描き直し**（2026-11-20）：動画に示された命盤をもとに描き直しました。宮名、宮の干支、主星、補佐星はフレームごとに確認したオーバーレイの書き起こしから取り、どの命盤も Astra と Grok がそれぞれ動画のフレームと照合しています。命盤から逆算した生年月日は公開しません。
-- **研究ディレクトリのトップページを図文版に**：[`research/nishi-video-reading/`](./research/nishi-video-reading/README.md) のトップページは、全 17 回の図文ノートの一覧（回ごとの図と命盤の数）、**16 件の図解事例のギャラリー**（各回 1 件、クリックで開く）、主要な数値、作業の流れ、ソースの限界、現状と今後（中国語）で構成しています。
-
-### それ以前の更新（2026-11-13）
-
-倪海厦『天紀』紫微の講義の 1 フレームずつの精読が完了し、このリポジトリに収録されました：**17 回、1,604,675 フレーム**、**133,731 のフレーム層ウィンドウ**をすべて完了し、全 17 回のコーネル式ノートを作成し、**344 件の公開要約ポイント**を公開しました。以前の姉妹リポジトリ nishi-ziwei-video-reading は、コミット履歴ごと [`research/nishi-video-reading/`](./research/nishi-video-reading/) に統合されました。旧リポジトリはアーカイブ（読み取り専用）となり、今後の更新はすべてこちらで行います。
-
-![更新の概要](./docs/update-20261113.png)
-
-- **規模、1 フレームも飛ばさない**：17 回で 1,604,675 フレーム。各フレームを sha256 付きで一覧化し、サンプリングはしていません。フレーム層（DeepSeek、1 ウィンドウ 12 フレーム）は 2026-11-13 に 133,731 ウィンドウすべてを完了しました（パイロットは P17 と P05 の 2 回分、16,876 ウィンドウでした）。「ここ / これ」を指す 2,805 件の質問は、Claude が元のフレームを見てすべてブラインドでラベル付けしました。
-- **全 17 回のコーネル式ノート**：1,734 個のキューと 6,413 件のノートがあり、それぞれに根拠（発話 / オーバーレイ / 板書 / 指し示し / 推論）とフレーム番号を付けています。ノートに引用した倪先生の発話 14,825 か所のうち、14,824 か所は字幕の中に一字一句そのまま見つかりました（残りの 1 か所は音声にのみ存在し、その旨を記載しています）。確信が持てない 2,613 か所は、ノートに混ぜずに「要確認」として別に一覧化しています。当時、ノートの全文は非公開リポジトリに保管していましたが、2026-11-20 から全文を公開しています（[11 月 21 日の更新](#前々回の更新2026-11-21)を参照）。
-- **公開要約**：17 回分の 344 件の要点を [`research/nishi-video-reading/summaries/`](./research/nishi-video-reading/summaries/README.md)（中国語）に、1 回につき 1 ファイルで収録しています。すべてのポイントに、Bilibili の動画のその秒に飛ぶタイムスタンプが付いています。引用は短いフレーズにとどめ、スクリーンショットは含めていません。
-- **ソースの限界を明示**：動画そのものからは得られないことが 3 つあります。「ここ / これ」の約 5 分の 2 は特定できません（2,805 件の質問のうち 42.5%、全件）。チョークの文字のほぼ 3 分の 2 は判読できません（228 の文字位置のうち 64%、パイロットのサンプルのみ）。最も明瞭なソースである、編集で追加された印刷された命盤のオーバーレイは、再生時間の 29.1% しかカバーしていません（全件）。[160 万フレームを 1 フレームずつ読む](#160-万フレームを-1-フレームずつ読む2026-11-13)をご覧ください。
-- **ディレクトリの内容**：計画と 2 回の独立レビュー、5 つのパイロット実験の設計と結果、すべてのスクリプトとプロンプト、すべての数値の出典を示す日付入りの作業ログ、そして公開要約です。講義の動画映像、フレーム画像、全文の書き起こしは含まれていません。`tsconfig.json` は `research/` を型チェックの対象から除外するようになりました。[ライセンス](#ライセンス)をご覧ください。
-
-### それ以前の更新（2026-10-15）
-
-![更新の概要](./docs/update-20261015.png)
-
-- **解釈データセット v4.0 をリリースしました**：674,976 件の命盤（1950–2026 年の実在するすべての日付 × 12 の時辰 × 男女）× 13 テーマ = 8,774,688 件の解釈。圧縮時 161 MB、展開後 56.6 GB（v3.0：33.1 GB）で、77 個の年別ファイルと全年分をまとめたバンドルがあります。[Release v4.0-13d](https://github.com/Renhuai123/ziwei-doushu/releases/tag/v4.0-13d) と、下記のデータセットのセクションをご覧ください。
-- **13 テーマを一文ずつ改訂しました**：倪海厦『天紀』の逐語記録と『全書』の原文に照らし合わせ、出典をたどれない引用は削除するか逐語の引用（回とタイムスタンプ付き）に置き換え、起こりえない四化に関する文を削除し、条件を明記し、両論併記の文は命盤ごとに結論を出すようにしました。また、健康については星を五行で臓器に対応させるのではなく、倪先生の命盤全体を見る手法に従うようになりました。（断語ライブラリ自体は非公開のままで、その成果は v4.0 データセットに含まれています。）
-- **エンジンの同期**（[PR #39](https://github.com/Renhuai123/ziwei-doushu/pull/39)）：`dst-cn.ts` に `chinaDSTSpan(year)` を追加し、`cities.ts` に省直轄の県級市の経度を追加しました。
-- **ライセンス**：`DATASET-LICENSE` が v4.0 にも適用されるようになりました。解釈の中に含まれる『天紀』からの引用は、データセットのライセンスの対象外です。
-
-> **2026-11-08 追記**：新しい公開リポジトリ **[nishi-ziwei-video-reading](./research/nishi-video-reading/)**：複数の大規模モデルを使い、『天紀』紫微の 17 回分の 160 万フレームすべてを 1 枚ずつ読んでいきます。計画、スクリプト、テスト結果、失敗は作業の進行に合わせて公開しており、最新の進捗はそちらにあります。（2026-11-13 にこのリポジトリの research/nishi-video-reading/ に統合されました。）
-
-> **2026-11-02 追記**：晩子時の日付の切り替えに、時支と同じ時計である**真太陽時**を使うようになりました（#63）。出生地を指定した場合、東経 100° で時計の 23:30（真太陽時 22:10、亥の刻）は「翌日の亥の刻」にはならず同じ日のままになります。出生地を指定しない場合は補正が行われず、結果は変わらず ouranic.cn と一致します。無効な閏月の方針を指定すると、黙って「同じ月」として命盤を作成するのではなく、例外を投げるようになりました（#71）。PR を送ってくださった Bortlesboat さんと xunguangzlj-cloud さん、レビューしてくださった Verchiel666 さんに感謝します。
-
-> **2026-10-31 追記**：本番のプラットフォームは **OURANIC** という名前になり、metisziwei.com から **[ouranic.cn](https://ouranic.cn/?from=gh-readme-ja)** に移転しました。古いリンクは自動的にリダイレクトされます。このリポジトリのコード、データセット、ライセンスに変更はありません。
-
-> **2026-10-27 追記**：エンジンを同期しました。`true-solar-time.ts` が `utcOffsetMinutes`（出生地の標準 UTC オフセット）を受け付けるようになり、中国国外での出生に対応しました。中国国内の結果は変わりません。新しい `clock-adjust.ts` は、夏時間（または以前のタイムゾーン）で読んだ時計の時刻を標準時に変換します。日付をまたぐことはなく、ユーザーが確認した場合にのみ実行することを想定しています。訂正：エンジンは中国の夏時間を検出しますが、これまで自動的に差し引いたことはありません。下の表の記載は誤りでした。
+<a name="engine"></a>
 
 ## エンジンが扱う内容
 
@@ -262,51 +210,45 @@
 
 エンジンのコードは `lib/ziwei/` にあります（エントリーポイント：`algorithm.ts` の `generateChart()`）。入力は**グレゴリオ暦**の日付と**時支のインデックス 0–11**（子 = 0 … 亥 = 11）で、時計の時刻ではありません。
 
-## クイックスタート
+<a name="datasets"></a>
+
+## 日付から命盤を調べる
+
+[公開ファイル](https://github.com/Renhuai123/ziwei-doushu/releases/tag/final-edition)は甲子ごとに分かれています。Node.js 18 以降、GitHub CLI、zstd を用意し、空のフォルダーで次のコマンドを実行してください。
 
 ```bash
-git clone https://github.com/Renhuai123/ziwei-doushu.git
-cd ziwei-doushu
-npm ci
-npm run dev          # charting demo at http://localhost:3000/chart
-
-npm run typecheck    # TypeScript check
-npm test             # charting regression tests
+gh release download final-edition --repo Renhuai123/ziwei-doushu \
+  -p "solar-to-universal-bc4713-ad2099.jsonl.zst" \
+  -p "global-true-solar-time.jsonl.zst" -p "yangzhai-64-tianji.json.zst" \
+  -p "query-offline.mjs" -p "MANIFEST.json" -p "SHA256SUMS.txt"
+shasum -a 256 -c SHA256SUMS.txt --ignore-missing
+node query-offline.mjs --date 1985-07-04 --time 20:10 --gender male --city 上海 --dir .
 ```
 
-**命盤の作成に API キーは不要です。** オープンソース版には**バックエンドのルートが含まれていません**。AI による解釈（`/api/interpret`）と相性分析（`/api/heming`）は、ご自身で実装するまで 404 を返します。
+出力の `datasetPointer.shardFile` を確認してください。この例では乙丑のファイルです。別の日付を調べる場合は、出力に合わせてファイル名と検索条件を変更してください。
 
-## 含まれていないもの
+```bash
+gh release download final-edition --repo Renhuai123/ziwei-doushu -p "jiazi-01-yichou.jsonl.zst"
+shasum -a 256 -c SHA256SUMS.txt --ignore-missing
+node query-offline.mjs --date 1985-07-04 --time 20:10 --gender male --city 上海 --dir . --extract
+```
 
-解釈データベース（`lib/ziwei/db-analysis.ts` はプレースホルダーです）、AI のプロンプト、すべての `/api/*` バックエンドのルート、ユーザーアカウント、決済、デプロイの設定、そして 160 万フレームの精読で使ったすべての動画フレーム（コーネル式ノートの全文は 2026-11-20 から公開しています）。
+Ouranic v3.2 で作成した 896,313,600 件の解釈と 6,220,800 件の移宮データを収録しています。暦の索引は紀元前 4713 年から西暦 2099 年までです。圧縮前の容量は約 2.36 TB です。[ファイル一覧と利用条件](https://github.com/Renhuai123/ziwei-doushu/releases/download/final-edition/MANIFEST.json)
 
-## 全人類フルライフサイクルデータセット v6.0（516,984 閉ループ命盤 · 6.79 億件の解釈、1900–2099、2026-12-13）
+<details>
+<summary>本命のみの軽量版と旧版</summary>
 
-[Releases → v6.0-all-humanity](https://github.com/Renhuai123/ziwei-doushu/releases/tag/v6.0-all-humanity) からダウンロードできます：**全 63 アセット**（60 甲子シャード `jiazi-00-jiazi.jsonl.zst`..`jiazi-59-guihai.jsonl.zst`、`solar-to-universal-1900-2099.jsonl.zst`［**384.5 KB** のマッピング索引］、`MANIFEST.json`、`SHA256SUMS.txt`）。
-
-- **対象期間**：**1900–2099 年（200 年間・実在 73,049 日）**。`solar-to-universal-1900-2099.jsonl.zst` により **516,984 件**の閉ループ一意命盤へマッピングされます。
-- **フルライフサイクル収録規模**：完全 13 テーマ解釈 **678,799,992 件（6.79 億件）**（本命 `6,720,792` 件＋全大限 `67,207,920` 件＋1–90 歳の実大限×流年 `604,871,280` 件）＋流月・流日・流時の 12 宮移宮テーブル **6,203,808 件（620 万件）**。
-- **容量と圧縮**：非圧縮 JSONL **1.790 TB**（`1,790,243,888,169` バイト）→ `zstd -12 --long=27` 圧縮後 **30.16 GB**（圧縮率 `59.3×`）。
-- **ストリーミング展開**（`--long=27` が必須）：
-  ```bash
-  gh release download v6.0-all-humanity --repo Renhuai123/ziwei-doushu -p "solar-to-universal-1900-2099.jsonl.zst" -p "jiazi-00-jiazi.jsonl.zst" -p "MANIFEST.json" -p "SHA256SUMS.txt"
-  shasum -a 256 -c SHA256SUMS.txt --ignore-missing
-  zstd -dc --long=27 jiazi-00-jiazi.jsonl.zst | head -n 1 | jq '{k, jzName, wxj, mingBranch, natalKeys: (.natal|keys), daxianSteps: (.daxian|length), liunianAges: (.liunian|length), flow12: (.flow12|length)}'
-  ```
-- **ライセンス**：**CC BY 4.0**（[DATASET-LICENSE](./DATASET-LICENSE)）— **Ouranic**（[ouranic.cn](https://ouranic.cn) / [ouranic.ai](https://ouranic.ai)）への出典表記により、研究・AI 学習・オープンソース・商用利用すべて無料。解釈内に含まれる倪海厦『天紀』の短い引用は対象外（大量再利用は [CC BY-NC-SA 4.0](./docs/tianji-ziwei/LICENSE.md)）、『紫微斗数全書』原文はパブリックドメインです。
-
-## 軽量クイックスタート版：百年解釈データセット v5.0（885,360 件の命盤 × 13 テーマ、1950–2050、2026-12-12）
-
-本命のみの軽量データで素早く試したい場合は [Releases → v5.0-1950-2050](https://github.com/Renhuai123/ziwei-doushu/releases/tag/v5.0-1950-2050) からダウンロードできます：101 個の年別ファイル `year-YYYY.jsonl.zst`（圧縮時 **332.0 MB**、展開後 **68.52 GB**）と、`ziwei-interp-v5-1950-2050-all.tar`、`SHA256SUMS.txt`、`SHA256SUMS-all.txt`、`MANIFEST.json`（旧版 v4.0 1950–2026 は [v4.0-13d](https://github.com/Renhuai123/ziwei-doushu/releases/tag/v4.0-13d) に残っています）。
+[v5.0](https://github.com/Renhuai123/ziwei-doushu/releases/tag/v5.0-1950-2050) は 1950 年から 2050 年までの 885,360 枚を年別に収録しています。全年分で約 332 MB です。ほかに [v6.0](https://github.com/Renhuai123/ziwei-doushu/releases/tag/v6.0-all-humanity) と [v4.0](https://github.com/Renhuai123/ziwei-doushu/releases/tag/v4.0-13d) を公開しています。
 
 - **1950 年から 2050 年まで（101 年間）**のすべての日付（実在する日付のみ）× 12 の時辰 × 男女で、1 行に 1 件の命盤が入っています（JSON Lines、`v4.0-13d` と完全互換）。
 - フィールド：`k` キー、`y`/`m`/`d` 太陽暦の日付、`h` 時辰のインデックス 0–11（時計の時刻ではありません）、`g` 性別、`ms` 命宮の最初の主星（空の場合は `null`）、`t` 文字数、`c` Markdown 形式の 13 テーマの解釈。
-- 2026-12-12 版の命盤作成エンジン（『斗数全書』標準輝度表）と v3.1 断語ライブラリ（コンテンツバージョン `fc5585a1e513`）によって決定論的に生成されており、AI は使っていません。要点太字（`**...**`）、395 組の四化統合と本盤注記、『天紀』の回・タイムスタンプ付き引用を収録しています。
-- 年代非依存の本命盤の視点のみです。Web サイト上の現在年齢に応じた文言、合盤、3D 方位図、AI 対話は含まれていません。時辰インデックスでそのまま排盤し、真太陽時の補正は行っていません。
-- 展開には `zstd -d --long=27 year-1990.jsonl.zst` を使います（`--long=27` は必須です）。
-- 解釈の中に含まれる倪海厦『天紀』からの引用は**データセットのライセンスの対象外**です。大量に再利用する場合は [CC BY-NC-SA 4.0](./docs/tianji-ziwei/LICENSE.md) が適用されます。『全書』はパブリックドメインです。
-- ライセンス：v3.0 / v4.0 と同じく [CC BY 4.0](./DATASET-LICENSE) です。クレジットを表記すれば商用利用も可能です（上記の引用を除きます）。
-- 全 101 年分をまとめた単一バンドル `ziwei-interp-v5-1950-2050-all.tar`（332.2 MB）も提供しています。
+
+```bash
+gh release download v5.0-1950-2050 --repo Renhuai123/ziwei-doushu \
+  -p "year-1990.jsonl.zst" -p "SHA256SUMS.txt"
+shasum -a 256 -c SHA256SUMS.txt --ignore-missing
+zstd -d --long=27 year-1990.jsonl.zst
+```
 
 ## サンプルデータセット（518,400 件の命盤）
 
@@ -318,46 +260,680 @@ npm test             # charting regression tests
 
 **既知の問題：** 約 2,520 件のサンプル（0.49%）に、実在しない日付（2 月 30 日、および閏年でない年の 2 月 29 日）が含まれています。エンジンがそれらを黙って 3 月 1–2 日に繰り越していたため、その内容は 3 月 1–2 日のサンプルと重複しています。`month = 2 && day = 30` と、閏年でない年の `month = 2 && day = 29` を除外してください。2026-10-03 以降、エンジンは実在しない日付を拒否するようになっています。
 
-## 倪海厦の原文（『天紀』紫微の部）
+</details>
 
-[`docs/tianji-ziwei/`](./docs/tianji-ziwei/) には、『天紀』の紫微の講義（14 講と補足 2 回）から **1,848 件の言葉**を収録しており、それぞれが動画内で語られた秒数にリンクしています。私たちが整理した『天紀』コーパス（非公開）のうち、紫微の部分を収めています。
+## 講義資料と更新履歴
 
-## 160 万フレームを 1 フレームずつ読む（2026-11-13）
+今後は『天紀』の陽宅も整理したいと考えています。[今回の公開資料](https://github.com/Renhuai123/ziwei-doushu/releases/tag/final-edition)の `yangzhai-64-tianji.json.zst` には、家族の8つの役割と8方位を組み合わせた64通りを収録しました。間取り図から該当する講義の場面を探せるようにするのが目標です。
 
-[`research/nishi-video-reading/`](./research/nishi-video-reading/README.md)（以前は独立したリポジトリ nishi-ziwei-video-reading で、2026-11-13 に履歴ごと統合されました）は、『天紀』紫微の 17 回分の 1,604,675 フレームすべてを複数の大規模モデルでどのように読んだかを記録しています。これにより、倪先生が黒板に書いたこと、編集で追加された命盤が示すこと、「ここ / これ」が指す場所を、それぞれ回、タイムスタンプ、フレーム番号までたどれるようにしています。各層を 1 行で説明します：
+[講義の引用集](./docs/tianji-ziwei/)には 1,848 件の短い引用があり、時間をクリックすると該当箇所を再生できます。先生が家族についての判断の限界を説明する箇所は[第 2 講の前半](https://www.bilibili.com/video/BV1KJsLekEfA?p=3&t=1527)です。
 
-- **フレーム層**：DeepSeek が 1 ウィンドウにつき 12 フレームを読み、各フレームで起きていること（板書、指し示し、字幕）を記録します。133,731 ウィンドウすべてを完了しています。フレーム番号はモデルが書き写したものではなく、ウィンドウの位置から求めています。
-- **オーバーレイ層**：最も明瞭なソースである、編集で追加された印刷された命盤を、Claude が独立して 2 回書き起こし、セルごとに比較し、元の画像で確定させたうえで、Apple の Vision テキスト認識でクロスチェックしています：1,726 のオーバーレイ状態、約 163,000 文字、判読不能は 0.98% です。
-- **指し示し層**：スクリプトが 2,869 か所の「ここ / これ / こちら」を見つけ、そこから得られた 2,805 件の質問を、Claude が元のフレーム、指先が止まったフレーム、手元の切り抜きを見てブラインドでラベル付けします。
-- **文の結合**：字幕の参照トラック（焼き込み字幕を Apple の Vision テキスト認識で 1 フレームずつ読んだもの）をタイムラインとして、スクリプトがフレーム層、単語単位の発話、オーバーレイ、板書、指し示しを字幕の各文に結び付けます。モデルの呼び出しは行いません。
-- **コーネル式ノート**：トピックまたは事例ごとに分割し、各ブロックを Claude のサブエージェントがそれらの素材から書き、その後すべての引用、板書、指し示し、オーバーレイの項目をスクリプトで検査します。すべての項目に、発話、オーバーレイ、板書、指し示し、推論のいずれかの根拠を付けています。
+[図解ノート](./research/nishi-video-reading/康奈尔笔记/) · [各回の要点](./research/nishi-video-reading/summaries/) · [3 組のノートと 80 の比較例](./research/nishi-video-reading-sanjia/) · [以前の更新履歴](https://github.com/Renhuai123/ziwei-doushu/blob/220fc4dc57aa91bc37e9b7cb3e12a8f7bd051740/README.ja.md)
 
-基本ルール：使うのは動画そのものだけで、『紫微斗数全書』やその他の外部ソースは使いません。はっきりしないことは「動画に示されていない」と記録し、推測したり紫微の知識で補ったりはしません。どの層も、まず少数のサンプル（5 つのパイロット実験）で事前に決めたしきい値に照らしてテストし、基準に届かなければ基準ではなく手法を変えます。
+<a name="walkthrough"></a>
 
-結果は上の 2026-11-13 の更新にまとめています。**ソースの限界**：動画にはそもそも含まれていない情報があり、それらはすべて明記しています。
+### 講義ノートの読み方
 
-| 項目 | 数値 | サンプル |
-|---|---|---|
-| 「ここ / これ」を特定できない | 2,805 件の質問のうち 1,191 件（42.5%）が未解決または不確か。特定できたもののうち、816 件（全体の 29.1%）は実際の指し示しで、798 件（28.4%）は指し示しを伴わない言葉だけの用法 | 全件：全 17 回のすべての質問 |
-| 判読できないチョークの文字 | 228 の文字位置のうち 146（64%） | パイロットのサンプルのみ（板書セル 30 個）。全件の処理では板書を一字ずつ書き起こしてはおらず、ノートには判読できたものだけを記録しています |
-| 印刷されたオーバーレイ（最も明瞭なソース）がある再生時間の割合 | 53,491 秒のうち 15,586 秒（29.1%） | 全件：全 17 回を 1 秒につき 1 フレームで判定 |
+P01 を例に、校訂中の画面を紹介します。画像を選ぶと現在の記録（中国語）を確認できます。
 
-**公開要約**：1 回につき 1 ファイル、合計 344 ポイントを [`summaries/`](./research/nishi-video-reading/summaries/README.md)（中国語）に収録しています。倪先生の引用は短いフレーズにとどめ、すべてのポイントに Bilibili のその秒に飛ぶタイムスタンプが付いています。スクリーンショットや動画フレームは含めず、命盤から推測した出生データも含めていません。要約は講義の学習ノートであり、私たち自身の判断ではなく、医療、結婚、投資などの助言でもありません。
+**発言を探す。** 左は問い、中央は発言と時刻、右はその時の映像です。「ここ」とあれば、同じ行を右にたどります。
 
-**コーネル式ノートの全文**（2026-11-20 から公開）：[`康奈尔笔记/`](./research/nishi-video-reading/康奈尔笔记/)（中国語）にあり、文と図が一体になっています。板書の各項目のすぐ後に私たちが描き直した図解（計 193 点）があり、事例の命盤は 1 マスずつ描き直しています（計 26 枚）。いずれも動画のスクリーンショットではありません。
+<p align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/biji/P01-Astra.html"><img src="./docs/final-showcase/cornell-notes.png" alt="発言を探す。 左は問い、中央は発言と時刻、右はその時の映像です。「ここ」とあれば、同じ行を右にたどります。" width="680"></a></p>
 
-詳細（中国語）は、ディレクトリの [README](./research/nishi-video-reading/README.md)、[公開要約](./research/nishi-video-reading/summaries/README.md)、[作業ログ](./research/nishi-video-reading/docs/%E5%B7%A5%E4%BD%9C%E8%AE%B0%E5%BD%95.md) にあります。API キーはリポジトリに含まれていません。スクリプト内のパスは私たちのマシンの構成に合わせているので、再現する際は変更してください。
+**板書を比べる。** 左は四角でつなぎ、中央と右は円を残しています。黒板にある線と、整理のために補った線を映像で確かめます。
+
+<p align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P01.html#第17块"><img src="./docs/final-showcase/final-drawings.png" alt="板書を比べる。 左は四角でつなぎ、中央と右は円を残しています。黒板にある線と、整理のために補った線を映像で確かめます。" width="780"></a></p>
+
+**矢印の先を確かめる。** 旧版で保留した「後出」の下の矢印です。先は浅く曲がり、「義」の最初の点との間にわずかな隙間があります。
+
+<p align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/daijie/#P01-块16-说法11"><img src="./docs/final-showcase/open-questions.png" alt="矢印の先を確かめる。 旧版で保留した「後出」の下の矢印です。先は浅く曲がり、「義」の最初の点との間にわずかな隙間があります。" width="650"></a></p>
+
+**最後に1回分を見渡す。** 時間、引用、件数を比べて見落としを探します。件数だけで正確さは判断できません。
+
+<p align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01.html"><img src="./docs/final-showcase/three-models-glance.png" alt="最後に1回分を見渡す。 時間、引用、件数を比べて見落としを探します。件数だけで正確さは判断できません。" width="740"></a></p>
+
+<a name="gallery"></a>
+
+### 同じ場面を描いた3枚の図
+
+最初の[三方四正](#reading-example)を含めて全80組です。ここではさらに11組を紹介します。残りの68組は講義ごとに開けます。**横に並ぶ3枚は同じ場面**です。図を選ぶと映像、字幕、ノート（中国語）に移ります。描き起こしには誤りが含まれることがあります。
+
+[回別に探す](#all-episodes) · [初期の図16枚](#sketches) · [画面の見方](#walkthrough) · [今回の更新](#latest)
+
+#### 宮の位置と線を追う
+
+最初の2組では命宮と対宮を探します。次の2組では、両隣の星と離れた宮で会う星を見比べます。
+
+<table>
+<tr><th align="center" width="33%">Astra</th><th align="center" width="34%">Kimi</th><th align="center" width="33%">DeepSeek</th></tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-09.html"><b>命宮と併せて見る三宮</b></a>　<sub>P03 · 12:52–14:25</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Astra/%E5%9D%9709-1.svg" alt="命宮と併せて見る三宮 · P03 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Kimi/%E5%9D%9709-1.svg" alt="命宮と併せて見る三宮 · P03 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-DeepSeek/%E5%9D%9709-1.svg" alt="命宮と併せて見る三宮 · P03 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-07.html"><b>命宮が酉の三方四正</b></a>　<sub>P15 · 10:33–12:56</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Astra/%E5%9D%9707-1.svg" alt="命宮が酉の三方四正 · P15 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Kimi/%E5%9D%9707-1.svg" alt="命宮が酉の三方四正 · P15 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-DeepSeek/%E5%9D%9707-1.svg" alt="命宮が酉の三方四正 · P15 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-12.html"><b>日月が財を挟む</b></a>　<sub>P07 · 17:19–19:21</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-12.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Astra/%E5%9D%9712-1.svg" alt="日月が財を挟む · P07 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-12.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Kimi/%E5%9D%9712-1.svg" alt="日月が財を挟む · P07 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-12.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-DeepSeek/%E5%9D%9712-1.svg" alt="日月が財を挟む · P07 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-02.html"><b>巨門・太陽が命宮に会す</b></a>　<sub>P15 · 01:53–03:21</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Astra/%E5%9D%9702-2.svg" alt="巨門・太陽が命宮に会す · P15 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Kimi/%E5%9D%9702-1.svg" alt="巨門・太陽が命宮に会す · P15 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-DeepSeek/%E5%9D%9702-1.svg" alt="巨門・太陽が命宮に会す · P15 · DeepSeek" width="100%"></a></td>
+</tr>
+</table>
+
+#### 年齢、星、四化
+
+水二局の例では、2歳から11歳、12歳から21歳の区間を探します。宮の中に書く方法と時間軸に並べる方法があります。
+
+<table>
+<tr><th align="center" width="33%">Astra</th><th align="center" width="34%">Kimi</th><th align="center" width="33%">DeepSeek</th></tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-24.html"><b>水二局での大限の始まり</b></a>　<sub>P07 · 36:41–37:50</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Astra/%E5%9D%9724-1.svg" alt="水二局での大限の始まり · P07 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Kimi/%E5%9D%9724-1.svg" alt="水二局での大限の始まり · P07 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-DeepSeek/%E5%9D%9724-1.svg" alt="水二局での大限の始まり · P07 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-15.html"><b>文昌と化忌</b></a>　<sub>P07 · 22:05–23:32</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Astra/%E5%9D%9715-1.svg" alt="文昌と化忌 · P07 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Kimi/%E5%9D%9715-1.svg" alt="文昌と化忌 · P07 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-DeepSeek/%E5%9D%9715-1.svg" alt="文昌と化忌 · P07 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-08.html"><b>科・権・禄の三会</b></a>　<sub>P25 · 09:45–10:56</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Astra/%E5%9D%9708-1.svg" alt="科・権・禄の三会 · P25 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Kimi/%E5%9D%9708-1.svg" alt="科・権・禄の三会 · P25 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-DeepSeek/%E5%9D%9708-1.svg" alt="科・権・禄の三会 · P25 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-01.html"><b>日麗中天</b></a>　<sub>P15 · 00:00–01:53</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-01.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Astra/%E5%9D%9701-1.svg" alt="日麗中天 · P15 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-01.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Kimi/%E5%9D%9701-1.svg" alt="日麗中天 · P15 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-01.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-DeepSeek/%E5%9D%9701-1.svg" alt="日麗中天 · P15 · DeepSeek" width="100%"></a></td>
+</tr>
+</table>
+
+#### 身振り、方位、たとえ話
+
+手のひらと九宮の図で位置を比べてみてください。最後の例では、竜巻が3軒の家を通る方向を映像で確認できます。
+
+<table>
+<tr><th align="center" width="33%">Astra</th><th align="center" width="34%">Kimi</th><th align="center" width="33%">DeepSeek</th></tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-15.html"><b>六壬の指占い</b></a>　<sub>P25 · 19:00–21:03</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Astra/%E5%9D%9715-1.svg" alt="六壬の指占い · P25 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Kimi/%E5%9D%9715-1.svg" alt="六壬の指占い · P25 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-DeepSeek/%E5%9D%9715-1.svg" alt="六壬の指占い · P25 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-24.html"><b>手のひらの後天八卦</b></a>　<sub>P29 · 33:42–35:06</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Astra/%E5%9D%9724-1.svg" alt="手のひらの後天八卦 · P29 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Kimi/%E5%9D%9724-1.svg" alt="手のひらの後天八卦 · P29 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-DeepSeek/%E5%9D%9724-1.svg" alt="手のひらの後天八卦 · P29 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-13.html"><b>竜巻と三軒の家</b></a>　<sub>P19 · 18:41–20:24</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-13.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Astra/%E5%9D%9713-1.svg" alt="竜巻と三軒の家 · P19 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-13.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Kimi/%E5%9D%9713-1.svg" alt="竜巻と三軒の家 · P19 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-13.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-DeepSeek/%E5%9D%9713-2.svg" alt="竜巻と三軒の家 · P19 · DeepSeek" width="100%"></a></td>
+</tr>
+</table>
+
+<a name="all-episodes"></a>
+
+#### 残り68組を回別に見る
+
+<details>
+<summary>P01 / P03　たとえ話と十二宮 · 10組</summary>
+
+<table>
+<tr><th align="center" width="33%">Astra</th><th align="center" width="34%">Kimi</th><th align="center" width="33%">DeepSeek</th></tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-08.html"><b>亀を言葉と絵で伝える</b></a>　<sub>P01 · 07:03–07:51</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Astra/%E5%9D%9708-1.svg" alt="亀を言葉と絵で伝える · P01 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Kimi/%E5%9D%9708-1.svg" alt="亀を言葉と絵で伝える · P01 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-DeepSeek/%E5%9D%9708-1.svg" alt="亀を言葉と絵で伝える · P01 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-11.html"><b>同名・同画数での姓名判断</b></a>　<sub>P01 · 09:40–10:33</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-11.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Astra/%E5%9D%9711-1.svg" alt="同名・同画数での姓名判断 · P01 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-11.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Kimi/%E5%9D%9711-1.svg" alt="同名・同画数での姓名判断 · P01 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-11.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-DeepSeek/%E5%9D%9711-1.svg" alt="同名・同画数での姓名判断 · P01 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-14.html"><b>盗にも道あり</b></a>　<sub>P01 · 12:14–13:30</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Astra/%E5%9D%9714-1.svg" alt="盗にも道あり · P01 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Kimi/%E5%9D%9714-1.svg" alt="盗にも道あり · P01 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-DeepSeek/%E5%9D%9714-1.svg" alt="盗にも道あり · P01 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-23.html"><b>陳平の推薦と讒言</b></a>　<sub>P01 · 22:00–23:01</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Astra/%E5%9D%9723-1.svg" alt="陳平の推薦と讒言 · P01 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Kimi/%E5%9D%9723-1.svg" alt="陳平の推薦と讒言 · P01 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-DeepSeek/%E5%9D%9723-1.svg" alt="陳平の推薦と讒言 · P01 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-33.html"><b>占いと天文</b></a>　<sub>P01 · 30:48–31:56</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-33.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Astra/%E5%9D%9733-1.svg" alt="占いと天文 · P01 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-33.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Kimi/%E5%9D%9733-1.svg" alt="占いと天文 · P01 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-33.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-DeepSeek/%E5%9D%9733-1.svg" alt="占いと天文 · P01 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-34.html"><b>水槽を例にした形と神</b></a>　<sub>P01 · 31:56–32:39</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Astra/%E5%9D%9734-1.svg" alt="水槽を例にした形と神 · P01 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-Kimi/%E5%9D%9734-1.svg" alt="水槽を例にした形と神 · P01 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P01-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P01-DeepSeek/%E5%9D%9734-1.svg" alt="水槽を例にした形と神 · P01 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-17.html"><b>兄弟宮の化忌と眉</b></a>　<sub>P03 · 26:13–28:06</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Astra/%E5%9D%9717-2.svg" alt="兄弟宮の化忌と眉 · P03 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Kimi/%E5%9D%9717-1.svg" alt="兄弟宮の化忌と眉 · P03 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-DeepSeek/%E5%9D%9717-2.svg" alt="兄弟宮の化忌と眉 · P03 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-32.html"><b>辰宮の化忌と胃</b></a>　<sub>P03 · 50:12–51:58</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Astra/%E5%9D%9732-2.svg" alt="辰宮の化忌と胃 · P03 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Kimi/%E5%9D%9732-1.svg" alt="辰宮の化忌と胃 · P03 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-DeepSeek/%E5%9D%9732-2.svg" alt="辰宮の化忌と胃 · P03 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-39.html"><b>言葉と目の様子</b></a>　<sub>P03 · 62:30–64:31</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-39.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Astra/%E5%9D%9739-1.svg" alt="言葉と目の様子 · P03 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-39.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Kimi/%E5%9D%9739-1.svg" alt="言葉と目の様子 · P03 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-39.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-DeepSeek/%E5%9D%9739-1.svg" alt="言葉と目の様子 · P03 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-41.html"><b>田宅宮と相続</b></a>　<sub>P03 · 66:18–67:59</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-41.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Astra/%E5%9D%9741-1.svg" alt="田宅宮と相続 · P03 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-41.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-Kimi/%E5%9D%9741-1.svg" alt="田宅宮と相続 · P03 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P03-41.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P03-DeepSeek/%E5%9D%9741-2.svg" alt="田宅宮と相続 · P03 · DeepSeek" width="100%"></a></td>
+</tr>
+</table>
+
+</details>
+
+<details>
+<summary>P05 / P07 / P09　紫微、貪狼、日月 · 11組</summary>
+
+<table>
+<tr><th align="center" width="33%">Astra</th><th align="center" width="34%">Kimi</th><th align="center" width="33%">DeepSeek</th></tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-03.html"><b>天柱紋と化科</b></a>　<sub>P05 · 02:58–04:41</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Astra/%E5%9D%9703-1.svg" alt="天柱紋と化科 · P05 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Kimi/%E5%9D%9703-1.svg" alt="天柱紋と化科 · P05 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-DeepSeek/%E5%9D%9703-1.svg" alt="天柱紋と化科 · P05 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-08.html"><b>獅鼻と懸胆鼻</b></a>　<sub>P05 · 11:12–12:53</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Astra/%E5%9D%9708-1.svg" alt="獅鼻と懸胆鼻 · P05 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Kimi/%E5%9D%9708-2.svg" alt="獅鼻と懸胆鼻 · P05 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-08.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-DeepSeek/%E5%9D%9708-2.svg" alt="獅鼻と懸胆鼻 · P05 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-19.html"><b>紫微の孤帝</b></a>　<sub>P05 · 29:08–30:37</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Astra/%E5%9D%9719-1.svg" alt="紫微の孤帝 · P05 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Kimi/%E5%9D%9719-1.svg" alt="紫微の孤帝 · P05 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-DeepSeek/%E5%9D%9719-1.svg" alt="紫微の孤帝 · P05 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-21.html"><b>本命と大限</b></a>　<sub>P05 · 32:08–33:49</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-21.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Astra/%E5%9D%9721-1.svg" alt="本命と大限 · P05 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-21.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-Kimi/%E5%9D%9721-2.svg" alt="本命と大限 · P05 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P05-21.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P05-DeepSeek/%E5%9D%9721-1.svg" alt="本命と大限 · P05 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-09.html"><b>左眉の上の線</b></a>　<sub>P07 · 12:24–14:04</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Astra/%E5%9D%9709-1.svg" alt="左眉の上の線 · P07 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-Kimi/%E5%9D%9709-1.svg" alt="左眉の上の線 · P07 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P07-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P07-DeepSeek/%E5%9D%9709-1.svg" alt="左眉の上の線 · P07 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-02.html"><b>子の紫微と命宮の貪狼</b></a>　<sub>P09 · 01:19–03:00</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Astra/%E5%9D%9702-1.svg" alt="子の紫微と命宮の貪狼 · P09 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Kimi/%E5%9D%9702-1.svg" alt="子の紫微と命宮の貪狼 · P09 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-DeepSeek/%E5%9D%9702-1.svg" alt="子の紫微と命宮の貪狼 · P09 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-16.html"><b>日月反背</b></a>　<sub>P09 · 21:01–22:20</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-16.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Astra/%E5%9D%9716-1.svg" alt="日月反背 · P09 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-16.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Kimi/%E5%9D%9716-1.svg" alt="日月反背 · P09 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-16.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-DeepSeek/%E5%9D%9716-1.svg" alt="日月反背 · P09 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-22.html"><b>子女宮が空の例</b></a>　<sub>P09 · 28:29–29:45</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-22.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Astra/%E5%9D%9722-1.svg" alt="子女宮が空の例 · P09 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-22.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Kimi/%E5%9D%9722-1.svg" alt="子女宮が空の例 · P09 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-22.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-DeepSeek/%E5%9D%9722-1.svg" alt="子女宮が空の例 · P09 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-23.html"><b>顔の十二宮</b></a>　<sub>P09 · 29:46–31:23</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Astra/%E5%9D%9723-2.svg" alt="顔の十二宮 · P09 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Kimi/%E5%9D%9723-2.svg" alt="顔の十二宮 · P09 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-DeepSeek/%E5%9D%9723-1.svg" alt="顔の十二宮 · P09 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-31.html"><b>目尻の線と夫婦</b></a>　<sub>P09 · 43:12–44:55</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-31.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Astra/%E5%9D%9731-1.svg" alt="目尻の線と夫婦 · P09 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-31.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Kimi/%E5%9D%9731-1.svg" alt="目尻の線と夫婦 · P09 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-31.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-DeepSeek/%E5%9D%9731-1.svg" alt="目尻の線と夫婦 · P09 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-34.html"><b>台所の方位</b></a>　<sub>P09 · 48:09–49:22</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Astra/%E5%9D%9734-1.svg" alt="台所の方位 · P09 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-Kimi/%E5%9D%9734-1.svg" alt="台所の方位 · P09 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P09-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P09-DeepSeek/%E5%9D%9734-1.svg" alt="台所の方位 · P09 · DeepSeek" width="100%"></a></td>
+</tr>
+</table>
+
+</details>
+
+<details>
+<summary>P11 / P13　格局と星の組み合わせ · 12組</summary>
+
+<table>
+<tr><th align="center" width="33%">Astra</th><th align="center" width="34%">Kimi</th><th align="center" width="33%">DeepSeek</th></tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-03.html"><b>半空折翅</b></a>　<sub>P11 · 03:32–05:06</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Astra/%E5%9D%9703-1.svg" alt="半空折翅 · P11 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Kimi/%E5%9D%9703-1.svg" alt="半空折翅 · P11 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-DeepSeek/%E5%9D%9703-1.svg" alt="半空折翅 · P11 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-12.html"><b>憂いと思いのたとえ</b></a>　<sub>P11 · 17:12–18:43</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-12.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Astra/%E5%9D%9712-1.svg" alt="憂いと思いのたとえ · P11 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-12.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Kimi/%E5%9D%9712-1.svg" alt="憂いと思いのたとえ · P11 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-12.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-DeepSeek/%E5%9D%9712-1.svg" alt="憂いと思いのたとえ · P11 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-14.html"><b>客間の位置と生き別れ</b></a>　<sub>P11 · 20:24–21:50</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Astra/%E5%9D%9714-1.svg" alt="客間の位置と生き別れ · P11 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Kimi/%E5%9D%9714-1.svg" alt="客間の位置と生き別れ · P11 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-DeepSeek/%E5%9D%9714-1.svg" alt="客間の位置と生き別れ · P11 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-18.html"><b>武曲・七殺の三つの解釈</b></a>　<sub>P11 · 25:50–27:38</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-18.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Astra/%E5%9D%9718-1.svg" alt="武曲・七殺の三つの解釈 · P11 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-18.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Kimi/%E5%9D%9718-1.svg" alt="武曲・七殺の三つの解釈 · P11 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-18.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-DeepSeek/%E5%9D%9718-1.svg" alt="武曲・七殺の三つの解釈 · P11 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-25.html"><b>二つの命盤の比較</b></a>　<sub>P11 · 35:55–37:14</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Astra/%E5%9D%9725-2.svg" alt="二つの命盤の比較 · P11 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Kimi/%E5%9D%9725-1.svg" alt="二つの命盤の比較 · P11 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-DeepSeek/%E5%9D%9725-1.svg" alt="二つの命盤の比較 · P11 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-26.html"><b>母子の組み合わせ</b></a>　<sub>P11 · 37:14–38:31</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-26.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Astra/%E5%9D%9726-2.svg" alt="母子の組み合わせ · P11 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-26.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-Kimi/%E5%9D%9726-2.svg" alt="母子の組み合わせ · P11 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P11-26.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P11-DeepSeek/%E5%9D%9726-1.svg" alt="母子の組み合わせ · P11 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-02.html"><b>天倉と地庫</b></a>　<sub>P13 · 01:49–03:19</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Astra/%E5%9D%9702-2.svg" alt="天倉と地庫 · P13 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Kimi/%E5%9D%9702-2.svg" alt="天倉と地庫 · P13 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-02.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-DeepSeek/%E5%9D%9702-2.svg" alt="天倉と地庫 · P13 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-15.html"><b>鼻と竈のたとえ</b></a>　<sub>P13 · 19:08–20:23</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Astra/%E5%9D%9715-1.svg" alt="鼻と竈のたとえ · P13 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Kimi/%E5%9D%9715-1.svg" alt="鼻と竈のたとえ · P13 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-DeepSeek/%E5%9D%9715-1.svg" alt="鼻と竈のたとえ · P13 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-17.html"><b>雄宿朝元</b></a>　<sub>P13 · 21:26–23:23</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Astra/%E5%9D%9717-1.svg" alt="雄宿朝元 · P13 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Kimi/%E5%9D%9717-1.svg" alt="雄宿朝元 · P13 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-DeepSeek/%E5%9D%9717-1.svg" alt="雄宿朝元 · P13 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-34.html"><b>亥の廉貞と貪狼</b></a>　<sub>P13 · 46:44–48:20</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Astra/%E5%9D%9734-2.svg" alt="亥の廉貞と貪狼 · P13 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Kimi/%E5%9D%9734-2.svg" alt="亥の廉貞と貪狼 · P13 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-34.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-DeepSeek/%E5%9D%9734-2.svg" alt="亥の廉貞と貪狼 · P13 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-38.html"><b>武曲と七殺</b></a>　<sub>P13 · 51:54–53:07</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-38.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Astra/%E5%9D%9738-2.svg" alt="武曲と七殺 · P13 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-38.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Kimi/%E5%9D%9738-2.svg" alt="武曲と七殺 · P13 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-38.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-DeepSeek/%E5%9D%9738-2.svg" alt="武曲と七殺 · P13 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-39.html"><b>英星入廟</b></a>　<sub>P13 · 53:07–54:37</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-39.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Astra/%E5%9D%9739-2.svg" alt="英星入廟 · P13 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-39.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-Kimi/%E5%9D%9739-2.svg" alt="英星入廟 · P13 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P13-39.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P13-DeepSeek/%E5%9D%9739-1.svg" alt="英星入廟 · P13 · DeepSeek" width="100%"></a></td>
+</tr>
+</table>
+
+</details>
+
+<details>
+<summary>P15 / P17 / P19　宮位、顔相、命例 · 10組</summary>
+
+<table>
+<tr><th align="center" width="33%">Astra</th><th align="center" width="34%">Kimi</th><th align="center" width="33%">DeepSeek</th></tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-04.html"><b>地劫の独守</b></a>　<sub>P15 · 05:08–06:36</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-04.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Astra/%E5%9D%9704-1.svg" alt="地劫の独守 · P15 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-04.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Kimi/%E5%9D%9704-1.svg" alt="地劫の独守 · P15 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-04.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-DeepSeek/%E5%9D%9704-1.svg" alt="地劫の独守 · P15 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-32.html"><b>兄弟宮と眉</b></a>　<sub>P15 · 44:28–46:02</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Astra/%E5%9D%9732-1.svg" alt="兄弟宮と眉 · P15 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Kimi/%E5%9D%9732-1.svg" alt="兄弟宮と眉 · P15 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-DeepSeek/%E5%9D%9732-1.svg" alt="兄弟宮と眉 · P15 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-35.html"><b>目尻の線と別れ</b></a>　<sub>P15 · 49:38–50:45</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-35.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Astra/%E5%9D%9735-2.svg" alt="目尻の線と別れ · P15 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-35.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-Kimi/%E5%9D%9735-1.svg" alt="目尻の線と別れ · P15 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P15-35.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P15-DeepSeek/%E5%9D%9735-1.svg" alt="目尻の線と別れ · P15 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-11.html"><b>紅鸞の位置と初婚</b></a>　<sub>P17 · 14:49–16:09</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-11.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Astra/%E5%9D%9711-1.svg" alt="紅鸞の位置と初婚 · P17 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-11.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Kimi/%E5%9D%9711-2.svg" alt="紅鸞の位置と初婚 · P17 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-11.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-DeepSeek/%E5%9D%9711-2.svg" alt="紅鸞の位置と初婚 · P17 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-14.html"><b>生死の境</b></a>　<sub>P17 · 18:48–20:05</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Astra/%E5%9D%9714-1.svg" alt="生死の境 · P17 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Kimi/%E5%9D%9714-1.svg" alt="生死の境 · P17 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-DeepSeek/%E5%9D%9714-1.svg" alt="生死の境 · P17 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-23.html"><b>同じ格局の三つの命盤</b></a>　<sub>P17 · 31:48–32:58</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Astra/%E5%9D%9723-1.svg" alt="同じ格局の三つの命盤 · P17 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Kimi/%E5%9D%9723-1.svg" alt="同じ格局の三つの命盤 · P17 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-DeepSeek/%E5%9D%9723-1.svg" alt="同じ格局の三つの命盤 · P17 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-24.html"><b>中停が短い相</b></a>　<sub>P17 · 32:58–35:13</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Astra/%E5%9D%9724-1.svg" alt="中停が短い相 · P17 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-Kimi/%E5%9D%9724-1.svg" alt="中停が短い相 · P17 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P17-24.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P17-DeepSeek/%E5%9D%9724-1.svg" alt="中停が短い相 · P17 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-05.html"><b>33歳の目尻のほくろ</b></a>　<sub>P19 · 07:21–08:34</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Astra/%E5%9D%9705-1.svg" alt="33歳の目尻のほくろ · P19 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Kimi/%E5%9D%9705-1.svg" alt="33歳の目尻のほくろ · P19 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-DeepSeek/%E5%9D%9705-1.svg" alt="33歳の目尻のほくろ · P19 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-20.html"><b>次男と坎水</b></a>　<sub>P19 · 30:37–32:02</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-20.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Astra/%E5%9D%9720-2.svg" alt="次男と坎水 · P19 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-20.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Kimi/%E5%9D%9720-2.svg" alt="次男と坎水 · P19 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-20.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-DeepSeek/%E5%9D%9720-2.svg" alt="次男と坎水 · P19 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-27.html"><b>髪の生え際と目の形</b></a>　<sub>P19 · 41:12–42:36</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-27.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Astra/%E5%9D%9727-2.svg" alt="髪の生え際と目の形 · P19 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-27.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-Kimi/%E5%9D%9727-2.svg" alt="髪の生え際と目の形 · P19 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P19-27.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P19-DeepSeek/%E5%9D%9727-2.svg" alt="髪の生え際と目の形 · P19 · DeepSeek" width="100%"></a></td>
+</tr>
+</table>
+
+</details>
+
+<details>
+<summary>P21 / P23 / P25　命盤と間取り · 10組</summary>
+
+<table>
+<tr><th align="center" width="33%">Astra</th><th align="center" width="34%">Kimi</th><th align="center" width="33%">DeepSeek</th></tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-06.html"><b>「本地」の決め方</b></a>　<sub>P21 · 07:19–08:38</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-06.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Astra/%E5%9D%9706-1.svg" alt="「本地」の決め方 · P21 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-06.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Kimi/%E5%9D%9706-1.svg" alt="「本地」の決め方 · P21 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-06.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-DeepSeek/%E5%9D%9706-1.svg" alt="「本地」の決め方 · P21 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-09.html"><b>巨日格の二つの例</b></a>　<sub>P21 · 11:39–13:18</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Astra/%E5%9D%9709-2.svg" alt="巨日格の二つの例 · P21 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Kimi/%E5%9D%9709-2.svg" alt="巨日格の二つの例 · P21 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-DeepSeek/%E5%9D%9709-2.svg" alt="巨日格の二つの例 · P21 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-13.html"><b>七殺・天馬と息子</b></a>　<sub>P21 · 17:15–18:38</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-13.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Astra/%E5%9D%9713-1.svg" alt="七殺・天馬と息子 · P21 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-13.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Kimi/%E5%9D%9713-1.svg" alt="七殺・天馬と息子 · P21 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-13.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-DeepSeek/%E5%9D%9713-1.svg" alt="七殺・天馬と息子 · P21 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-32.html"><b>下停が短い相</b></a>　<sub>P21 · 42:57–44:32</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Astra/%E5%9D%9732-1.svg" alt="下停が短い相 · P21 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-Kimi/%E5%9D%9732-1.svg" alt="下停が短い相 · P21 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P21-32.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P21-DeepSeek/%E5%9D%9732-1.svg" alt="下停が短い相 · P21 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-03.html"><b>眉の高さと両親</b></a>　<sub>P23 · 02:59–04:22</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Astra/%E5%9D%9703-1.svg" alt="眉の高さと両親 · P23 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Kimi/%E5%9D%9703-1.svg" alt="眉の高さと両親 · P23 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-DeepSeek/%E5%9D%9703-1.svg" alt="眉の高さと両親 · P23 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-17.html"><b>死別の前後の二つの間取り</b></a>　<sub>P23 · 21:19–22:37</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Astra/%E5%9D%9717-1.svg" alt="死別の前後の二つの間取り · P23 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Kimi/%E5%9D%9717-1.svg" alt="死別の前後の二つの間取り · P23 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-DeepSeek/%E5%9D%9717-1.svg" alt="死別の前後の二つの間取り · P23 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-19.html"><b>大小二限と疾厄宮</b></a>　<sub>P23 · 23:48–25:32</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Astra/%E5%9D%9719-1.svg" alt="大小二限と疾厄宮 · P23 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Kimi/%E5%9D%9719-1.svg" alt="大小二限と疾厄宮 · P23 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-DeepSeek/%E5%9D%9719-1.svg" alt="大小二限と疾厄宮 · P23 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-25.html"><b>鼻の形と相続</b></a>　<sub>P23 · 32:22–33:50</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Astra/%E5%9D%9725-1.svg" alt="鼻の形と相続 · P23 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-Kimi/%E5%9D%9725-2.svg" alt="鼻の形と相続 · P23 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P23-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P23-DeepSeek/%E5%9D%9725-3.svg" alt="鼻の形と相続 · P23 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-07.html"><b>山林と家産</b></a>　<sub>P25 · 08:08–09:45</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Astra/%E5%9D%9707-1.svg" alt="山林と家産 · P25 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Kimi/%E5%9D%9707-1.svg" alt="山林と家産 · P25 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-DeepSeek/%E5%9D%9707-1.svg" alt="山林と家産 · P25 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-25.html"><b>事例に見る夫婦の役割</b></a>　<sub>P25 · 33:41–35:01</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Astra/%E5%9D%9725-1.svg" alt="事例に見る夫婦の役割 · P25 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-Kimi/%E5%9D%9725-1.svg" alt="事例に見る夫婦の役割 · P25 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P25-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P25-DeepSeek/%E5%9D%9725-1.svg" alt="事例に見る夫婦の役割 · P25 · DeepSeek" width="100%"></a></td>
+</tr>
+</table>
+
+</details>
+
+<details>
+<summary>P27 / P29　方位、眉、紅鸞と天喜 · 7組</summary>
+
+<table>
+<tr><th align="center" width="33%">Astra</th><th align="center" width="34%">Kimi</th><th align="center" width="33%">DeepSeek</th></tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-14.html"><b>陽宅の方位を決める</b></a>　<sub>P27 · 17:13–18:28</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Astra/%E5%9D%9714-2.svg" alt="陽宅の方位を決める · P27 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Kimi/%E5%9D%9714-1.svg" alt="陽宅の方位を決める · P27 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-14.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-DeepSeek/%E5%9D%9714-1.svg" alt="陽宅の方位を決める · P27 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-21.html"><b>左右の目の下</b></a>　<sub>P27 · 25:46–26:57</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-21.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Astra/%E5%9D%9721-2.svg" alt="左右の目の下 · P27 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-21.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Kimi/%E5%9D%9721-1.svg" alt="左右の目の下 · P27 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-21.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-DeepSeek/%E5%9D%9721-1.svg" alt="左右の目の下 · P27 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-23.html"><b>額の天羅紋</b></a>　<sub>P27 · 28:03–29:40</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Astra/%E5%9D%9723-1.svg" alt="額の天羅紋 · P27 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Kimi/%E5%9D%9723-1.svg" alt="額の天羅紋 · P27 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-DeepSeek/%E5%9D%9723-1.svg" alt="額の天羅紋 · P27 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-25.html"><b>孤鸞と北西の部屋</b></a>　<sub>P27 · 31:12–32:27</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Astra/%E5%9D%9725-1.svg" alt="孤鸞と北西の部屋 · P27 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-Kimi/%E5%9D%9725-1.svg" alt="孤鸞と北西の部屋 · P27 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P27-25.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P27-DeepSeek/%E5%9D%9725-1.svg" alt="孤鸞と北西の部屋 · P27 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-05.html"><b>紅鸞・天喜と太陽</b></a>　<sub>P29 · 05:34–06:55</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Astra/%E5%9D%9705-2.svg" alt="紅鸞・天喜と太陽 · P29 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Kimi/%E5%9D%9705-1.svg" alt="紅鸞・天喜と太陽 · P29 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-DeepSeek/%E5%9D%9705-1.svg" alt="紅鸞・天喜と太陽 · P29 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-07.html"><b>35 歳の因、36 歳の果</b></a>　<sub>P29 · 08:19–09:45</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Astra/%E5%9D%9707-1.svg" alt="35 歳の因、36 歳の果 · P29 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Kimi/%E5%9D%9707-1.svg" alt="35 歳の因、36 歳の果 · P29 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-07.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-DeepSeek/%E5%9D%9707-1.svg" alt="35 歳の因、36 歳の果 · P29 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-15.html"><b>眉の濃淡</b></a>　<sub>P29 · 20:39–22:12</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Astra/%E5%9D%9715-1.svg" alt="眉の濃淡 · P29 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-Kimi/%E5%9D%9715-1.svg" alt="眉の濃淡 · P29 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P29-15.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P29-DeepSeek/%E5%9D%9715-1.svg" alt="眉の濃淡 · P29 · DeepSeek" width="100%"></a></td>
+</tr>
+</table>
+
+</details>
+
+<details>
+<summary>P37 / P48　地形、卦、命例 · 8組</summary>
+
+<table>
+<tr><th align="center" width="33%">Astra</th><th align="center" width="34%">Kimi</th><th align="center" width="33%">DeepSeek</th></tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-01.html"><b>顔の六神の方位</b></a>　<sub>P37 · 00:00–02:06</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-01.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Astra/%E5%9D%9701-1.svg" alt="顔の六神の方位 · P37 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-01.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Kimi/%E5%9D%9701-1.svg" alt="顔の六神の方位 · P37 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-01.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-DeepSeek/%E5%9D%9701-1.svg" alt="顔の六神の方位 · P37 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-03.html"><b>青龍と朱雀の形</b></a>　<sub>P37 · 04:09–05:53</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Astra/%E5%9D%9703-1.svg" alt="青龍と朱雀の形 · P37 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Kimi/%E5%9D%9703-1.svg" alt="青龍と朱雀の形 · P37 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-03.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-DeepSeek/%E5%9D%9703-1.svg" alt="青龍と朱雀の形 · P37 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-09.html"><b>勾陳と断節</b></a>　<sub>P37 · 15:06–16:34</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Astra/%E5%9D%9709-1.svg" alt="勾陳と断節 · P37 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Kimi/%E5%9D%9709-1.svg" alt="勾陳と断節 · P37 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-09.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-DeepSeek/%E5%9D%9709-1.svg" alt="勾陳と断節 · P37 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-19.html"><b>山の稜線と方位</b></a>　<sub>P37 · 32:07–33:58</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Astra/%E5%9D%9719-2.svg" alt="山の稜線と方位 · P37 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-Kimi/%E5%9D%9719-2.svg" alt="山の稜線と方位 · P37 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P37-19.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P37-DeepSeek/%E5%9D%9719-2.svg" alt="山の稜線と方位 · P37 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-05.html"><b>風水渙と結婚</b></a>　<sub>P48 · 07:32–09:56</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Astra/%E5%9D%9705-1.svg" alt="風水渙と結婚 · P48 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Kimi/%E5%9D%9705-1.svg" alt="風水渙と結婚 · P48 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-05.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-DeepSeek/%E5%9D%9705-1.svg" alt="風水渙と結婚 · P48 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-16.html"><b>子の貪狼と化禄</b></a>　<sub>P48 · 37:23–39:29</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-16.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Astra/%E5%9D%9716-1.svg" alt="子の貪狼と化禄 · P48 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-16.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Kimi/%E5%9D%9716-1.svg" alt="子の貪狼と化禄 · P48 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-16.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-DeepSeek/%E5%9D%9716-1.svg" alt="子の貪狼と化禄 · P48 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-17.html"><b>風字型の顔</b></a>　<sub>P48 · 39:29–41:29</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Astra/%E5%9D%9717-1.svg" alt="風字型の顔 · P48 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Kimi/%E5%9D%9717-1.svg" alt="風字型の顔 · P48 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-17.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-DeepSeek/%E5%9D%9717-1.svg" alt="風字型の顔 · P48 · DeepSeek" width="100%"></a></td>
+</tr>
+<tr><td colspan="3"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-23.html"><b>化科と化忌</b></a>　<sub>P48 · 48:55–50:24</sub></td></tr>
+<tr>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Astra/%E5%9D%9723-1.svg" alt="化科と化忌 · P48 · Astra" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-Kimi/%E5%9D%9723-1.svg" alt="化科と化忌 · P48 · Kimi" width="100%"></a></td>
+<td align="center"><a href="https://renhuai123.github.io/nishi-ziwei-biji/duizhao/P48-23.html"><img src="./research/nishi-video-reading-sanjia/%E5%BA%B7%E5%A5%88%E5%B0%94%E7%AC%94%E8%AE%B0/%E5%9B%BE/P48-DeepSeek/%E5%9D%9723-1.svg" alt="化科と化忌 · P48 · DeepSeek" width="100%"></a></td>
+</tr>
+</table>
+
+</details>
+
+<a name="sketches"></a>
+
+### 初期のノートから16枚
+
+初版では板書と命盤を描き直して問答の横に置きました。16枚の図から各回の全文（中国語）を開けます。[初版の目次](./research/nishi-video-reading/README.md#四16-个图文案例)
+
+<table>
+<tr>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P03/P03-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P03/图/图01.svg" alt="P03 · 渡河のたとえ" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P03/P03-康奈尔笔记.md"><b>P03</b> · 渡河のたとえ</a></td>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P05/P05-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P05/图/图02.svg" alt="P05 · 頬骨（顴部）と権" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P05/P05-康奈尔笔记.md"><b>P05</b> · 頬骨（顴部）と権</a></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P07/P07-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P07/图/图03.svg" alt="P07 · 晩子時と早子時" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P07/P07-康奈尔笔记.md"><b>P07</b> · 晩子時と早子時</a></td>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P09/P09-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P09/图/图02.svg" alt="P09 · 火貪格と火貴格" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P09/P09-康奈尔笔记.md"><b>P09</b> · 火貪格と火貴格</a></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P11/P11-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P11/图/图13.svg" alt="P11 · 武曲・貪狼の入廟" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P11/P11-康奈尔笔记.md"><b>P11</b> · 武曲・貪狼の入廟</a></td>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P13/P13-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P13/图/图13.svg" alt="P13 · 明珠出海格" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P13/P13-康奈尔笔记.md"><b>P13</b> · 明珠出海格</a></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P15/P15-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P15/图/图01.svg" alt="P15 · 日麗中天" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P15/P15-康奈尔笔记.md"><b>P15</b> · 日麗中天</a></td>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P17/P17-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P17/图/图15.svg" alt="P17 · 財帛宮の化権" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P17/P17-康奈尔笔记.md"><b>P17</b> · 財帛宮の化権</a></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P19/P19-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P19/图/图01.svg" alt="P19 · 英星入廟" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P19/P19-康奈尔笔记.md"><b>P19</b> · 英星入廟</a></td>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P21/P21-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P21/图/图04.svg" alt="P21 · 巨門・太陽会命" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P21/P21-康奈尔笔记.md"><b>P21</b> · 巨門・太陽会命</a></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P23/P23-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P23/图/图05.svg" alt="P23 · まず科権禄忌を丸で囲む" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P23/P23-康奈尔笔记.md"><b>P23</b> · まず科権禄忌を丸で囲む</a></td>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P25/P25-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P25/图/图04.svg" alt="P25 · 科権禄三会" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P25/P25-康奈尔笔记.md"><b>P25</b> · 科権禄三会</a></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P27/P27-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P27/图/图06.svg" alt="P27 · 天文と地理を合わせて見る" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P27/P27-康奈尔笔记.md"><b>P27</b> · 天文と地理を合わせて見る</a></td>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P29/P29-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P29/图/图10.svg" alt="P29 · 手相と後天八卦" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P29/P29-康奈尔笔记.md"><b>P29</b> · 手相と後天八卦</a></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P37/P37-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P37/图/图05.svg" alt="P37 · 斗君で月を見る" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P37/P37-康奈尔笔记.md"><b>P37</b> · 斗君で月を見る</a></td>
+<td align="center" valign="top" width="50%"><a href="./research/nishi-video-reading/康奈尔笔记/P48/P48-康奈尔笔记.md"><img src="./research/nishi-video-reading/康奈尔笔记/P48/图/图01.svg" alt="P48 · 貪狼化禄と「風」字の顔" width="100%"></a><br><a href="./research/nishi-video-reading/康奈尔笔记/P48/P48-康奈尔笔记.md"><b>P48</b> · 貪狼化禄と「風」字の顔</a></td>
+</tr>
+</table>
+
+[図集に戻る](#gallery) · [命盤の検索](#datasets) · [ローカルで実行](#start)
+
+<details>
+<summary>講義の一覧と更新履歴（中国語）</summary>
+
+<p align="center"><a href="./docs/tianji-ziwei/"><img src="./docs/tianji-ziwei/overview.png" alt="天紀の講義項目" width="540"></a></p>
+
+#### 過去の更新図
+
+各図の数値は掲載当時のものです。現在の数字は[今回の更新](#latest)を参照してください。
+
+<p align="center"><a href="./docs/update-20261113.png"><img src="./docs/update-20261113.png" alt="2026-11-13 · 映像のコマごとの確認" width="635"></a><br><sub>2026-11-13 · 映像のコマごとの確認</sub></p>
+
+<p align="center"><a href="./docs/update-20261015.png"><img src="./docs/update-20261015.png" alt="2026-10-15 · 本命データ" width="635"></a><br><sub>2026-10-15 · 本命データ</sub></p>
+
+<p align="center"><a href="./docs/update-20260921.png"><img src="./docs/update-20260921.png" alt="2026-09-21 · 命盤の計算と画面" width="635"></a><br><sub>2026-09-21 · 命盤の計算と画面</sub></p>
+
+</details>
 
 ## ライセンス
 
 | 対象 | ライセンス |
 |---|---|
 | コード（`lib/`、`app/`、`components/`） | [MIT](./LICENSE) |
+| 最終版のデータ | [公開時の利用条件](https://github.com/Renhuai123/ziwei-doushu/releases/download/final-edition/MANIFEST.json)に従ってください。引用と地名データには個別の条件があります。 |
 | データセット（Releases：518,400 件サンプル v3.0、13 テーマ解釈 v4.0、軽量本命版 v5.0、全人類フルライフサイクル版 v6.0） | [CC BY 4.0](./DATASET-LICENSE)：Ouranic（[ouranic.cn](https://ouranic.cn) / [ouranic.ai](https://ouranic.ai)）への出典表記で研究・AI 学習・商用利用可 |
 | 古典の原文 | パブリックドメイン |
 | 倪海厦の言葉（`docs/tianji-ziwei/`） | [CC BY-NC-SA 4.0](./docs/tianji-ziwei/LICENSE.md)：**非商用のみ** |
 | 研究ディレクトリ（`research/nishi-video-reading/` 160 万フレーム精読、[`-sanjia/`](./research/nishi-video-reading-sanjia/) 三者の独立学習ノート、[`-final/`](./research/nishi-video-reading-final/) 統合最終版） | コードは [MIT](./research/nishi-video-reading/LICENSE)、ドキュメントは CC BY 4.0（元のリポジトリと同じ）。その中に含まれる倪海厦の短い引用は**対象外**です：著作権は権利者に帰属し、学習目的でのみ引用しています。これらを大量に再利用する場合は、上記の引用と同じく [CC BY-NC-SA 4.0](./docs/tianji-ziwei/LICENSE.md) の条件が適用されます |
-
-**要するに**：コードとデータは、出典を明記すれば商用も含めて自由に使えます。倪先生の言葉は非商用の学習目的に限ります（データセットの解釈や研究ディレクトリに含まれる引用も、同様にそれらのライセンスの対象外です）。
 
 コントリビュートを歓迎します。[CONTRIBUTING.md](./CONTRIBUTING.md) をお読みください。質問は [Discussions](https://github.com/Renhuai123/ziwei-doushu/discussions) へどうぞ。
