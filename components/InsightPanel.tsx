@@ -4,11 +4,12 @@ import AnalysisPanel, { type TopicHeading } from './AnalysisPanel';
 import AiChat, { type PendingQuestion } from './AiChat';
 import { DipperMark } from './ZiweiDecor';
 import FlowHighlightsCard from './FlowHighlightsCard';
+import FlowReadingPanel, { type FlowReadingKind } from './FlowReadingPanel';
 import { CHART_LOGIN_URL, savePendingChart, useAuthState } from '@/lib/client/useAuthState';
 import { TOPIC_LABEL, TOPIC_PALACE_NAME, type TopicKey } from '@/lib/ziwei/db-analysis';
 import type { ZiweiChart, Palace } from '@/lib/ziwei/types';
 import type { YunxianView } from '@/lib/ziwei/yunxian-context';
-import type { FlowMoment } from '@/lib/ziwei/flow';
+import { nominalAge, type FlowMoment } from '@/lib/ziwei/flow';
 
 export { AiContent } from './AiContent';
 
@@ -23,6 +24,15 @@ interface InsightPanelProps {
 }
 
 type PanelTab = 'analysis' | 'ai';
+type AnalysisMode = 'reading' | 'highlights' | 'natal';
+
+/** 有数据集解读的运限：大限按步，流年 / 小限按虚岁（数据集的流年即倪师小限看法） */
+function readingKindOf(view: YunxianView): FlowReadingKind | null {
+  if (view === 'daxian') return 'daxian';
+  if (view === 'liunian' || view === 'xiaoxian') return 'liunian';
+  return null;
+}
+const defaultMode = (view: YunxianView): AnalysisMode => (readingKindOf(view) ? 'reading' : 'highlights');
 
 /** 宫位 → 方面（按 TOPIC_PALACE_NAME 反查，取第一个，命宫 → overview） */
 function topicForPalace(palace: Palace): TopicKey | undefined {
@@ -55,14 +65,15 @@ function LoginPrompt({ chart }: { chart: ZiweiChart }) {
 
 /**
  * 排盘页右侧面板：两个标签页「命盘分析 | 问 AI」，各占满整栏。
- * 命盘分析：本命盘下是 13 个方面（数据集，不计次）；其他场景默认显示运限要点（程序生成，不计次），可切回本命分析。
+ * 命盘分析：本命盘下是 13 个方面（数据集，不计次）；大限、流年（含小限）场景默认显示最终版数据集的大限 / 流年解读，
+ * 其他场景默认显示运限要点（程序生成，不计次）；都可切到运限要点或本命分析。
  * 不自动调用模型：只有用户发问或点「让 AI 展开讲讲」才请求 /api/interpret，且会自动切到「问 AI」。
  */
 export default function InsightPanel({ chart, selectedPalace, view, moment, onTimeChange }: InsightPanelProps) {
   const auth = useAuthState();
   const [tab, setTab] = useState<PanelTab>('analysis');
   const [topic, setTopic] = useState<TopicKey>(() => (selectedPalace && topicForPalace(selectedPalace)) || 'overview');
-  const [showNatal, setShowNatal] = useState(false);
+  const [mode, setMode] = useState<AnalysisMode>(() => defaultMode(view));
   const [pendingQuestion, setPendingQuestion] = useState<PendingQuestion | null>(null);
   const questionId = useRef(0);
   const ask = (text: string) => { setPendingQuestion({ id: ++questionId.current, text }); setTab('ai'); };
@@ -70,10 +81,19 @@ export default function InsightPanel({ chart, selectedPalace, view, moment, onTi
   useEffect(() => {
     if (!selectedPalace) return;
     const t = topicForPalace(selectedPalace);
-    if (t) { setTopic(t); setShowNatal(true); setTab('analysis'); }
+    if (t) { setTopic(t); setMode('natal'); setTab('analysis'); }
   }, [selectedPalace]);
 
-  const natal = view === 'mingpan' || showNatal;
+  // 换场景时回到该场景的默认内容；用户点宫位看本命时保持本命
+  useEffect(() => { setMode(m => (m === 'natal' ? m : defaultMode(view))); }, [view]);
+
+  const readingKind = readingKindOf(view);
+  const effective: AnalysisMode = view === 'mingpan' ? 'natal' : mode === 'reading' && !readingKind ? 'highlights' : mode;
+  const modeOptions: { k: AnalysisMode; l: string }[] = [
+    ...(readingKind ? [{ k: 'reading' as const, l: readingKind === 'daxian' ? '大限解读' : '流年解读' }] : []),
+    { k: 'highlights', l: '运限要点' },
+    { k: 'natal', l: '本命分析' },
+  ];
   const tabs: { key: PanelTab; label: string }[] = [
     { key: 'analysis', label: '命盘分析' },
     { key: 'ai', label: '问 AI' },
@@ -112,17 +132,17 @@ export default function InsightPanel({ chart, selectedPalace, view, moment, onTi
         <DipperMark size={150} style={{ position: 'absolute', right: 16, bottom: 34, opacity: 0.16 }} />
         {auth.status === 'user' && view !== 'mingpan' && (
           <div className="shrink-0 flex gap-1.5 px-4 pt-3" role="group" aria-label="分析内容">
-            {[{ k: false, l: '运限要点' }, { k: true, l: '本命分析' }].map(o => (
+            {modeOptions.map(o => (
               <button
-                key={o.l}
+                key={o.k}
                 type="button"
-                aria-pressed={showNatal === o.k}
-                onClick={() => setShowNatal(o.k)}
+                aria-pressed={effective === o.k}
+                onClick={() => setMode(o.k)}
                 className="px-3 py-1 rounded-full text-[12px]"
                 style={{
-                  border: `1px solid ${showNatal === o.k ? 'var(--ac-bdr)' : 'var(--bdr)'}`,
-                  background: showNatal === o.k ? 'var(--ac-bg)' : 'transparent',
-                  color: showNatal === o.k ? 'var(--ac)' : 'var(--tx-2)',
+                  border: `1px solid ${effective === o.k ? 'var(--ac-bdr)' : 'var(--bdr)'}`,
+                  background: effective === o.k ? 'var(--ac-bg)' : 'transparent',
+                  color: effective === o.k ? 'var(--ac)' : 'var(--tx-2)',
                 }}
               >
                 {o.l}
@@ -130,7 +150,7 @@ export default function InsightPanel({ chart, selectedPalace, view, moment, onTi
             ))}
           </div>
         )}
-        {auth.status === 'user' && natal && (
+        {auth.status === 'user' && effective === 'natal' && (
           <AnalysisPanel
             birthInfo={chart.birthInfo}
             heading={headingFor(chart, topic)}
@@ -139,7 +159,17 @@ export default function InsightPanel({ chart, selectedPalace, view, moment, onTi
             onAskAi={ask}
           />
         )}
-        {auth.status === 'user' && !natal && (
+        {auth.status === 'user' && effective === 'reading' && readingKind && (
+          <FlowReadingPanel
+            birthInfo={chart.birthInfo}
+            kind={readingKind}
+            age={nominalAge(chart, moment.year)}
+            topic={topic}
+            onTopicChange={setTopic}
+            onAskAi={ask}
+          />
+        )}
+        {auth.status === 'user' && effective === 'highlights' && (
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
             <FlowHighlightsCard chart={chart} view={view} moment={moment} onJump={onTimeChange} onAsk={ask} />
           </div>

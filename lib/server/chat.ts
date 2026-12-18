@@ -6,7 +6,9 @@ import type { Limits } from "@/lib/server/limits";
 import { acquireLock, limitFor, refund, releaseLock, reserve } from "@/lib/server/quota";
 import { crisisMessage, selfHarmPrecheck } from "@/lib/server/safety";
 import type { AllowedUser } from "@/lib/server/session";
-import type { ZiweiChart } from "@/lib/ziwei/types";
+import type { BirthInfo, ZiweiChart } from "@/lib/ziwei/types";
+import type { LunarMonthPolicy } from "@/lib/ziwei/algorithm";
+import type { FlowReadingRequest, FlowReadingResult } from "@/lib/dataset/finalEdition";
 
 export type Msg = { role: "user" | "assistant"; content: string };
 
@@ -237,6 +239,8 @@ export type ChatRouteDeps = {
   maxOutputTokens: () => number;
   now?: () => Date;
   timeoutMs?: number;
+  /** 最终版数据集大限 / 流年解读；未配置 R2 时不传 */
+  flowReading?: (b: BirthInfo & { leapMonthPolicy?: LunarMonthPolicy }, req: FlowReadingRequest) => Promise<FlowReadingResult>;
 };
 
 export const badRequest = () => Response.json({ error: "bad_request" }, { status: 400 });

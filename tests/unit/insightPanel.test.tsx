@@ -18,6 +18,7 @@ let quota: unknown;
 /** 每个 topic 的分析响应；值为函数时由测试控制何时返回。 */
 let analysisReply: (topic: string) => Promise<Response>;
 let interpretReply: () => Promise<Response>;
+let flowReply: (body: any) => Promise<Response>;
 
 const json = (v: unknown, status = 200) =>
   new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json" } });
@@ -45,6 +46,12 @@ beforeEach(() => {
   quota = { loggedIn: true, remaining: 20, limit: 20, isAdmin: false };
   analysisReply = async (topic) => json({ found: true, topic, text: `**【${topic}】**\n${topic} 的正文` });
   interpretReply = async () => sse([delta("你好"), delta("，世界"), "data: [DONE]\n\n"]);
+  flowReply = async (body) => json({
+    found: true,
+    reading: body.kind === "daxian"
+      ? { kind: "daxian", step: 4, age: [36, 45], palace: "福德", c: { overview: "大限总览正文", career: "大限事业正文" } }
+      : { kind: "liunian", age: body.age, year: 2026, palace: "子女", stem: "丙", sihua: ["天同", "天机", "文昌", "廉贞"], c: { overview: "流年总览正文", career: "流年事业正文" } },
+  });
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -54,6 +61,7 @@ beforeEach(() => {
       if (url.startsWith("/api/quota")) return json(quota);
       if (url.startsWith("/api/analysis")) return analysisReply(body.topic);
       if (url.startsWith("/api/interpret")) return interpretReply();
+      if (url.startsWith("/api/flow-reading")) return flowReply(body);
       return json({}, 404);
     }),
   );
@@ -243,6 +251,30 @@ describe("InsightPanel 命盘分析 + AI 对话", () => {
     // 逐日一览：点一行切到该日流日
     fireEvent.click(screen.getByRole("button", { name: /^初五/ }));
     expect(timeChanges.at(-1)).toEqual(["liuri", { ...moment, day: 5 }]);
+  });
+
+  test("流年视图：默认显示流年解读（倪师小限看法），按虚岁请求；可切运限要点；切到大限按同一虚岁取该步", async () => {
+    const moment = { year: 2026, month: 3, leap: false, day: 15, hour: 6 };
+    const { rerender } = render(panel(null, "liunian", moment));
+    await screen.findByText("流年总览正文");
+    expect(screen.getByRole("button", { name: "流年解读" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(/2026 年 · 虚岁 37 · 小限在本命子女宫 · 丙年四化 天同禄 天机权 文昌科 廉贞忌/)).toBeTruthy();
+    expect(urls("/api/flow-reading")[0].body).toEqual({ birthInfo: chart.birthInfo, kind: "liunian", age: 37 });
+    fireEvent.click(screen.getByRole("tab", { name: /事业职业/ }));
+    await screen.findByText("流年事业正文");
+    expect(urls("/api/flow-reading")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "运限要点" }));
+    await screen.findByTestId("flow-highlights");
+    rerender(panel(null, "daxian", moment));
+    await screen.findByText("大限事业正文");
+    expect(screen.getByText(/第 4 步大限 · 36–45 岁 · 落本命福德宫/)).toBeTruthy();
+    expect(urls("/api/flow-reading").at(-1)!.body).toMatchObject({ kind: "daxian", age: 37 });
+  });
+
+  test("流年解读读不到：未开放 / 超出范围有提示", async () => {
+    flowReply = async () => json({ found: false, reason: "not_configured" });
+    render(panel(null, "liunian", { year: 2026, month: 3, leap: false, day: 15, hour: 6 }));
+    await screen.findByText("大限、流年解读暂未开放。");
   });
 
   test("流月视图：示例问题按月份出，请求带上农历月日时", async () => {

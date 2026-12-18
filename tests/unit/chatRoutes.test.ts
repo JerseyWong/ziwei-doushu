@@ -174,6 +174,47 @@ describe("POST /api/interpret", () => {
     expect(material).toContain("流月四化");
   });
 
+  test("最终版数据集：流年附倪师小限看法（总览 + 当前方面），大限附该步；本命不附", async () => {
+    await login();
+    const asked: unknown[] = [];
+    const c = (s: string) => Object.fromEntries(
+      ["overview", "personality", "love", "career", "wealth", "health", "family", "children", "move", "friends", "home", "spirit", "parents"]
+        .map((k) => [k, `${k}-${s}`]),
+    ) as any;
+    const flowReading: ChatRouteDeps["flowReading"] = async (_b, r) => {
+      asked.push(r);
+      return r.kind === "daxian"
+        ? { found: true, reading: { kind: "daxian", step: 4, age: [36, 45], palace: "福德", c: c("大限文") } }
+        : { found: true, reading: { kind: "liunian", age: r.age, year: 2030, palace: "子女", stem: "庚", sihua: [], c: c("流年文") } };
+    };
+    let res = await interpret({ ...valid, topic: "career", view: "liunian", liunianYear: 2030 }, deps({ flowReading }));
+    await res.text();
+    let material = calls.at(-1)!.messages[0].content;
+    expect(asked.at(-1)).toEqual({ kind: "liunian", age: 42 });
+    expect(material).toContain("【数据集解读·流年（2030 年，虚岁 42，倪师小限看法：小限在本命子女宫）·命格总览】\noverview-流年文");
+    expect(material).toContain("career-流年文");
+    res = await interpret({ ...valid, view: "daxian", liunianYear: 2030 }, deps({ flowReading }));
+    await res.text();
+    material = calls.at(-1)!.messages[0].content;
+    expect(asked.at(-1)).toEqual({ kind: "daxian", age: 42 });
+    expect(material).toContain("大限命宫在本命福德宫）·命格总览】\noverview-大限文");
+    expect(material).not.toContain("career-大限文");
+    const n = asked.length;
+    res = await interpret({ ...valid, view: "mingpan" }, deps({ flowReading }));
+    await res.text();
+    expect(asked).toHaveLength(n);
+  });
+
+  test("最终版数据集出错或超时：照常回答，不附", async () => {
+    await login();
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const res = await interpret({ ...valid, view: "liunian", liunianYear: 2030 }, deps({ flowReading: async () => { throw new Error("R2 HTTP 500"); } }));
+    expect(res.status).toBe(200);
+    await res.text();
+    expect(calls.at(-1)!.messages[0].content).not.toContain("倪师小限看法");
+    info.mockRestore();
+  });
+
   test("数据集库不可用（如缺连接串）时降级：仍回答，材料改附原话", async () => {
     await login();
     const info = vi.spyOn(console, "info").mockImplementation(() => {});

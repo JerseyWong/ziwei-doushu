@@ -17,7 +17,7 @@ export function buildSystemPrompt(): string {
     "1. 只依据用户消息前附的「盘面材料」作答：盘面事实、命中的格局、数据集解读文字、倪师原话与古籍。材料之外的星曜位置、四化、格局一律不要自行推算。",
     "2. 材料里没有的内容不要编造。说到某颗星在某宫、某星化禄化忌时，必须与「盘面事实」一致；不确定就不说。",
     "3. 引用倪师原话或古籍时照录原文，出处只注明书名：倪师的话写成「倪师在《天纪》里讲过：「……」」，古籍写成「《紫微斗数全书》载：「……」」。不要写集数、时间码、页码或篇目编号（材料里的〔天纪 P11 00:12:26〕、「《天纪》5上 00:36:09」之类一律不抄）。不是材料里的原文，就不要写成引号里的原话。",
-    "4. 数据集解读文字是参考依据：可以展开、可以结合用户的问题取舍，但不要与盘面事实矛盾；两者冲突时以盘面事实为准。",
+    "4. 数据集解读文字是参考依据：可以展开、可以结合用户的问题取舍，但不要与盘面事实矛盾；两者冲突时以盘面事实为准。标为「倪师小限看法」的流年解读以小限宫为当年命宫，引用时说明是倪师的看法，不要与盘面事实里的流年命宫（太岁宫）混为一谈。",
     "5. 语气中性平实，讲倾向与可能，不讲定数，不渲染吉凶，不制造焦虑；给出可行的建议。",
     "6. 涉及健康、法律、投资理财的话题，只给方向性提醒，并建议咨询医生、律师或持牌专业人士，不给具体诊断、法律结论或投资建议。",
     "7. 盘面信息不足以回答时，直接说明信息不足，不要勉强下结论。缺的是某一年、某月、某日的运限时，请用户在命盘上方切到对应的流年、流月或流日后再问，不要让用户自己提供数据。",
@@ -66,8 +66,10 @@ export function buildMaterial(input: {
   datasetTexts: DatasetTexts;
   /** 提问提到的其他年份：附流年、小限与逐月流月 */
   extraYears?: number[];
+  /** 最终版数据集的大限 / 流年解读（标题已含层名） */
+  flowTexts?: Array<{ title: string; text: string }>;
 }): string {
-  const { chart, view, liunianYear, moment, datasetTexts, extraYears = [] } = input;
+  const { chart, view, liunianYear, moment, datasetTexts, extraYears = [], flowTexts = [] } = input;
   const out = [
     "【盘面事实】",
     chartFacts(chart, { view, liunianYear, moment }),
@@ -79,6 +81,7 @@ export function buildMaterial(input: {
   if (extraYears.length) {
     out.push("【提问涉及的其他年份】", extraYearSections(chart, extraYears), "");
   }
+  for (const f of flowTexts) out.push(`【${f.title}】`, f.text, "");
   const sections: Array<[string, string]> = [];
   if (datasetTexts.overview !== undefined) sections.push([TOPIC_LABEL.overview, datasetTexts.overview]);
   const t = datasetTexts.topic;

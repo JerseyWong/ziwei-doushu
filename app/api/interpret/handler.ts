@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { normalizeMoment } from "@/lib/ziwei/flow";
+import { nominalAge, normalizeMoment } from "@/lib/ziwei/flow";
+import { TOPIC_LABEL } from "@/lib/ziwei/db-analysis";
+import type { ZiweiChart } from "@/lib/ziwei/types";
 import { readTopic } from "@/lib/dataset/read";
 import { birthInfoSchema, chartFromBirthInfo } from "@/lib/server/birth";
 import { badRequest, chatResponse, MAX_MESSAGE_CHARS, readJson, unauthorized, type ChatRouteDeps } from "@/lib/server/chat";
@@ -63,6 +65,42 @@ async function datasetTexts(deps: ChatRouteDeps, birthInfo: z.infer<typeof birth
   }
 }
 
+const FLOW_TIMEOUT_MS = 4000;
+const gong = (p: string) => (p.endsWith("宫") ? p : `${p}宫`);
+
+/**
+ * 最终版数据集：大限场景附这一步大限，流年及更细的场景附当年（倪师小限看法）；
+ * 各附命格总览，再加当前方面。读不到、超时或未配置都当作没有，不影响回答。
+ */
+async function flowTexts(
+  deps: ChatRouteDeps, birthInfo: z.infer<typeof birthInfoSchema>, chart: ZiweiChart,
+  view: YunxianView, liunianYear: number, topic: TopicKey,
+): Promise<Array<{ title: string; text: string }>> {
+  if (!deps.flowReading || view === "mingpan") return [];
+  const kind = view === "daxian" ? "daxian" : "liunian";
+  const age = nominalAge(chart, liunianYear);
+  if (age < 1 || age > 100) return [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const r = await Promise.race([
+      deps.flowReading(birthInfo, { kind, age }),
+      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), FLOW_TIMEOUT_MS); }),
+    ]);
+    if (!r?.found) return [];
+    const x = r.reading;
+    const head = x.kind === "daxian"
+      ? `数据集解读·大限（第 ${x.step} 步，${x.age[0]}–${x.age[1]} 岁，大限命宫在本命${gong(x.palace)}）`
+      : `数据集解读·流年（${x.year} 年，虚岁 ${x.age}，倪师小限看法：小限在本命${gong(x.palace)}）`;
+    const keys: TopicKey[] = topic === "overview" ? ["overview"] : ["overview", topic];
+    return keys.map((k) => ({ title: `${head}·${TOPIC_LABEL[k]}`, text: x.c[k] }));
+  } catch (e) {
+    console.info(JSON.stringify({ evt: "flow_reading_error", error: e instanceof Error ? e.message : "unknown" }));
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function handleInterpret(req: Request, deps: ChatRouteDeps): Promise<Response> {
   const user = await deps.getUser();
   if (!user) return unauthorized();
@@ -84,9 +122,11 @@ export async function handleInterpret(req: Request, deps: ChatRouteDeps): Promis
     view,
     birthLunarYear: chart.lunarInfo.lunarYear,
   });
-  const material = buildMaterial({
-    chart, view, liunianYear, moment, extraYears, datasetTexts: await datasetTexts(deps, birthInfo, topic),
-  });
+  const [texts, flows] = await Promise.all([
+    datasetTexts(deps, birthInfo, topic),
+    flowTexts(deps, birthInfo, chart, view, liunianYear, topic),
+  ]);
+  const material = buildMaterial({ chart, view, liunianYear, moment, extraYears, datasetTexts: texts, flowTexts: flows });
 
   return chatResponse(req, deps, user, now, {
     route: "interpret",

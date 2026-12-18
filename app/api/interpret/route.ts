@@ -1,5 +1,6 @@
 import { getDb } from "@/db/client";
 import { getDatasetQuery } from "@/lib/dataset/read";
+import { finalEditionConfigured, readFlowReading } from "@/lib/dataset/finalEdition";
 import { aiMaxOutputTokens, getProvider } from "@/lib/server/ai";
 import { fakeOptionsFromHeaders } from "@/lib/server/ai/fake";
 import { limitsFromEnv } from "@/lib/server/limits";
@@ -19,5 +20,6 @@ export async function POST(req: Request): Promise<Response> {
     getProvider: (r) => getProvider(fakeOptionsFromHeaders(r.headers)),
     limits: () => limitsFromEnv(),
     maxOutputTokens: aiMaxOutputTokens,
+    flowReading: finalEditionConfigured() ? (b, r) => readFlowReading(b, r) : undefined,
   });
 }
